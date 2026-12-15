@@ -1,0 +1,8 @@
+<resources>
+    <!-- Tema de arranque; la UI real usa GymTheme (Compose). Fondo = token bg #0E0F12 -->
+    <style name="Theme.GymApp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0E0F12</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,29 @@
+# Gradle / Android
+.gradle/
+build/
+/local.properties
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+# IDE
+.idea/
+*.iml
+.DS_Store
+# Firma: NUNCA subir el keystore ni sus contraseñas
+*.jks
+*.keystore
+keystore.properties
+# Supabase local
+supabase/.branches
+supabase/.temp
+.env
+.env.*
+# Python
+__pycache__/
+*.pyc
+# Caché del importador de wger
+tools/wger_import/.cache/
