@@ -194,6 +194,9 @@ Rutinas autogeneradas · progresión automática · recuperación muscular · we
 | 19 | Nutrición ligera: proteína y calorías, escáner de código de barras (Open Food Facts) y alertas cruzadas con el rendimiento |
 | 20 | Minutos de cardio semanales frente a la meta de la OMS (150–300 min) |
 | 21 | Perfiles de equipamiento y **"máquina ocupada"**: sustituto equivalente en un toque |
+| 29 | **Grupos de entrenamiento**: amigos, gimnasio/club y coach, con roles, código de invitación y feed privado (ver §4.1) |
+| 30 | **Comprobantes de entreno**: sesión registrada, datos de sensor (Health Connect) y foto en vivo con marca de agua (ver §4.2) |
+| 31 | **Retos de grupo** con nivel mínimo de comprobante y clasificación por constancia |
 
 ### 🔵 Fase 3: innovación
 | # | Característica |
@@ -201,13 +204,94 @@ Rutinas autogeneradas · progresión automática · recuperación muscular · we
 | 22 | **Corrección de técnica con la cámara** (ML Kit Pose Detection en el dispositivo): conteo de repeticiones, rango de movimiento, alertas de técnica, velocidad básica de la barra |
 | 23 | **Ghost Mode**: competir contra tu "yo" de hace 4, 8 o 12 semanas |
 | 24 | Gamificación sana: rachas que perdonan los días de descanso planificados, niveles por músculo, logros de constancia |
-| 25 | **Escuadras** privadas (2–8 personas) con retos semanales (Supabase Realtime) |
+| 25 | **Comprobantes avanzados**: video corto con repeticiones verificadas por IA, aprobación del coach, check-in en el gimnasio, difuminado de rostros de terceros (ver §4.2) |
+| 32 | **Entrenar juntos**: ver en tiempo real quién del grupo está entrenando y reaccionar (Supabase Realtime) |
 | 26 | Tarjetas para compartir entrenos como imagen |
 | 27 | Coach con IA conversacional (opcional; sección 8.2) |
 | 28 | App de Wear OS (ver la limitación de distribución en la sección 7.4) |
 
 ### ⚪ Fase 4: sostenibilidad (opcional)
-Donaciones · temas cosméticos · modo entrenador (un coach gestiona a varios clientes).
+Donaciones · temas cosméticos · modo entrenador avanzado (panel para coaches con muchos clientes).
+
+### 4.1 Grupos de entrenamiento
+
+> **Por qué:** la constancia es el factor que más pesa en los resultados (ACSM 2026), y la retención es el gran problema del sector (§1.1). Entrenar acompañado y rendir cuentas ante otros ataca ambos.
+> Ya hay apps de retos con check-in por foto, y los clubes de las apps de running. Nuestra diferencia: **comprobantes con niveles de verificación**, privacidad por defecto y retos que premian la constancia, no el físico.
+
+**Tipos de grupo**
+| Tipo | Tamaño | Para qué | Quién ve qué |
+|---|---|---|---|
+| **Amigos** | 2–20 | Motivarse y rendir cuentas | Resumen de los entrenos compartidos |
+| **Gimnasio / club** | hasta 100 | Comunidad de un gimnasio o equipo | Igual, con admins que moderan |
+| **Coach** | 1 coach + clientes | Un entrenador sigue a sus alumnos | El coach ve el detalle de las series y puede **aprobar comprobantes** |
+
+**Funciones**
+- **Crear y unirse:**
+  - Unirse por código, QR o enlace (página en GitHub Pages que abre la app).
+  - Grupos privados: no hay buscador público de grupos.
+- **Roles:** dueño, admin, coach y miembro. El dueño y los admins expulsan, moderan y configuran.
+- **Feed privado del grupo:**
+  - Cada publicación es un entreno compartido: duración, ejercicios, volumen, récords y su **sello de comprobante**.
+  - Reacciones (💪 🔥 👏 🏆) y comentarios cortos (≤ 280 caracteres).
+  - **Nunca** aparecen peso corporal, medidas ni fotos de progreso.
+- **Compartir:** por entreno, o automático por grupo (configurable). Por defecto, nada se comparte.
+- **Rutinas compartidas:** el coach o un admin publica una rutina y los miembros la copian a su cuenta.
+- **Retos semanales o mensuales:**
+  - Métricas: sesiones por semana, minutos frente a la meta de la OMS, racha, o % de mejora de volumen respecto a uno mismo (para que sea justo entre niveles).
+  - Cada reto puede exigir un **nivel mínimo de comprobante** para que el entreno cuente.
+- **Clasificación por constancia** (sesiones cumplidas frente a las planificadas), no por kilos absolutos.
+- **Notificaciones:** "Ana completó Upper A", recordatorio del reto, "tu coach aprobó tu entreno". Se envían con FCM (gratis) o, sin Google Play Services, consultando cada cierto tiempo con WorkManager.
+- **Moderación:** reportar contenido, bloquear usuarios, expulsar y salir del grupo. El dueño puede borrar cualquier publicación.
+
+### 4.2 Comprobantes de entreno ("prueba de que entrené")
+
+> Se llaman **comprobantes**, para no confundirlos con la **evidencia científica** del botón "¿Por qué?".
+
+**Niveles de verificación** (cada entreno muestra el nivel más alto alcanzado):
+
+| Nivel | Sello | Cómo se obtiene | Fase |
+|---|---|---|---|
+| 0 | **Anotado** | Registrado a mano después, sin sesión en vivo | 1 |
+| 1 | **Registrado** | Sesión en vivo en la app: temporizador, series con hora y duración ≥ 15 min | 1 |
+| 2 | **Con sensor** | Health Connect confirma frecuencia cardiaca elevada o actividad durante la sesión | 2 |
+| 3 | **Con foto/video** | Foto o video capturado **con la cámara de la app** durante la sesión | 2 (foto) · 3 (video) |
+| 4 | **Reps verificadas** | El video se analiza en el dispositivo (ML Kit Pose Detection) y las repeticiones contadas coinciden con las registradas | 3 |
+
+**Sellos extra**, compatibles con cualquier nivel:
+- 📍 **En el gimnasio:** el usuario guarda la ubicación de su gym **solo en el móvil**. El check-in se calcula en el dispositivo, y al servidor solo llega "sí/no" (nunca las coordenadas). Es opcional.
+- ✅ **Aprobado por coach/admin:** en grupos de tipo coach, o cuando el reto lo exige.
+
+**Captura del comprobante**
+1. Durante la sesión o al terminarla: botón **"Añadir comprobante"**.
+2. Se abre la cámara de la app (CameraX). **No se puede elegir desde la galería.**
+3. Foto, o video de 5–15 s (Fase 3).
+4. Se añade una marca de agua con la fecha, la hora y el nombre del entreno.
+5. Se eliminan los metadatos EXIF y GPS.
+6. **Difuminado de rostros de terceros** (ML Kit Face Detection, gratis en el dispositivo): la app detecta las caras y el usuario elige cuáles quedan visibles.
+7. Compresión: foto WebP de 1080 px (~150 KB); video 720p (~3 MB).
+8. Subida al bucket privado de Supabase. Al registrar el comprobante, el trigger `compute_proof_level` de la base de datos valida y fija el nivel.
+
+**Antitrampa** (disuasión, no garantía absoluta):
+| Medida | Qué evita |
+|---|---|
+| Solo cámara en vivo, sin galería | Reutilizar fotos antiguas |
+| La hora de recepción la pone el **servidor**. La captura debe caer dentro de la sesión (+30 min) y subirse en un máximo de 48 h (tolerancia para gimnasios sin cobertura) | Comprobantes de otro día |
+| Hash SHA-256 del archivo; si se repite, se rechaza | Subir el mismo archivo varias veces |
+| El nivel lo calcula un trigger de Postgres; el cliente no puede escribirlo, y los comprobantes son inmutables | Que el móvil "declare" un nivel falso |
+| Aprobación del coach o admin | El caso en que la confianza importa de verdad |
+
+> **Honestidad:** cualquier dato que se origina en el móvil se puede falsear con suficiente esfuerzo. Por eso los niveles se presentan como "confianza", y la aprobación humana es el nivel más fuerte.
+
+**Retención de archivos** (para encajar en el 1 GB gratuito):
+- **Videos:** 7 días.
+- **Fotos:** 30 días.
+- Después se borran con `pg_cron` y una Edge Function. Quedan la miniatura, el sello y los metadatos de verificación.
+- El usuario puede guardar su copia en local.
+
+**Privacidad**
+- Un comprobante solo lo ven los grupos con los que se compartió ese entreno. El acceso es por URL firmada de corta duración.
+- Borrar el entreno o la cuenta borra los comprobantes y sus archivos.
+- Edad mínima de 16 años para usar grupos, y una política de contenido aceptable (nada de desnudos ni de terceros sin consentimiento).
 
 ---
 
@@ -243,7 +327,8 @@ feature/
   ├─ readiness/            → (Fase 2)
   ├─ nutrition/            → (Fase 2)
   ├─ formcheck/            → (Fase 3) CameraX + ML Kit
-  └─ social/               → (Fase 3) escuadras
+  ├─ groups/               → (Fase 2) grupos, feed, retos, moderación
+  └─ proof/                → (Fase 2–3) captura y verificación de comprobantes
 widget/                    → Glance
 wear/                      → (Fase 3) Wear OS
 ```
@@ -264,12 +349,14 @@ wear/                      → (Fase 3) Wear OS
 | **Postgres** | Datos de usuario y catálogo de ejercicios |
 | **Auth** | Email/contraseña y Google (Credential Manager); también modo anónimo para probar sin registrarse |
 | **Row Level Security** | Cada usuario solo ve sus datos |
-| **Realtime** | Escuadras y retos (Fase 3) |
-| **Storage** | Avatares y miniaturas de ejercicios. Las fotos de progreso son locales por defecto (privacidad y 1 GB de límite) |
+| **Realtime** | Feed de grupo, reacciones y "entrenando ahora" (Fases 2–3) |
+| **Storage** | Avatares, miniaturas de ejercicios y el bucket privado `proofs` para comprobantes (con retención). Las fotos de progreso son locales por defecto |
 | **Edge Functions** | Resumen semanal, puntuación de retos, endpoint de versión de la app |
 | **pg_cron** | Cierre semanal de retos y limpieza |
 
 ### 6.2 Esquema (SQL simplificado)
+
+> La fuente de verdad es `supabase/migrations/`. Este bloque es un resumen y puede omitir columnas: `workout.source` (live/manual), `workout_share.summary`, `challenge.created_by`, etc.
 
 ```sql
 -- ===== Catálogo público (solo lectura para clientes) =====
@@ -437,29 +524,121 @@ create table nutrition_log (            -- Fase 2
   deleted_at timestamptz
 );
 
--- ===== Social (Fase 3) =====
-create table squad (
+-- ===== Grupos y comprobantes (Fase 2–3, ver §4.1 y §4.2) =====
+create table training_group (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  owner_id uuid not null references auth.users,
-  invite_code text unique not null,
-  created_at timestamptz default now()
+  kind text not null check (kind in ('friends','gym','coach')),
+  description text,
+  owner_id uuid not null references auth.users on delete cascade,
+  invite_code text unique not null default encode(gen_random_bytes(6),'hex'),
+  max_members smallint not null default 20 check (max_members between 2 and 100),
+  auto_share_default boolean not null default false,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
 );
 
-create table squad_member (
-  squad_id uuid references squad on delete cascade,
+create table group_member (
+  group_id uuid references training_group on delete cascade,
   user_id uuid references auth.users on delete cascade,
+  role text not null default 'member' check (role in ('owner','admin','coach','member')),
+  status text not null default 'active' check (status in ('active','pending','banned')),
+  auto_share boolean not null default false,   -- compartir automáticamente mis entrenos aquí
   joined_at timestamptz default now(),
-  primary key (squad_id, user_id)
+  primary key (group_id, user_id)
+);
+
+create table group_routine (            -- rutinas publicadas por coach/admin
+  group_id uuid references training_group on delete cascade,
+  routine_id uuid references routine on delete cascade,
+  shared_by uuid not null references auth.users,
+  shared_at timestamptz default now(),
+  primary key (group_id, routine_id)
+);
+
+create table workout_proof (            -- comprobante de entreno
+  id uuid primary key,
+  workout_id uuid not null references workout on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  kind text not null check (kind in ('session','sensor','photo','video','location')),
+  level smallint not null check (level between 0 and 4),  -- lo fija la Edge Function
+  storage_path text,                    -- bucket privado 'proofs/{user_id}/{workout_id}/{id}'
+  thumb_path text,
+  sha256 text unique,                   -- antirreutilización
+  captured_at timestamptz,              -- hora del dispositivo (informativa)
+  received_at timestamptz not null default now(), -- hora del servidor (la que cuenta)
+  metadata jsonb,                       -- FC media/máx, reps contadas por IA, at_gym: true/false
+  file_expires_at timestamptz,          -- retención: video 7 días, foto 30 días
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table workout_share (            -- un entreno publicado en un grupo
+  workout_id uuid references workout on delete cascade,
+  group_id uuid references training_group on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  proof_level smallint not null default 0,  -- nivel máximo de sus comprobantes
+  coach_approved boolean not null default false,
+  shared_at timestamptz default now(),
+  primary key (workout_id, group_id)
+);
+
+create table proof_review (             -- aprobación por coach/admin
+  id uuid primary key default gen_random_uuid(),
+  proof_id uuid not null references workout_proof on delete cascade,
+  reviewer_id uuid not null references auth.users on delete cascade,
+  decision text not null check (decision in ('approved','rejected')),
+  comment text check (char_length(comment) <= 280),
+  created_at timestamptz default now(),
+  unique (proof_id, reviewer_id)
+);
+
+create table share_reaction (
+  workout_id uuid, group_id uuid,
+  user_id uuid references auth.users on delete cascade,
+  emoji text not null check (emoji in ('💪','🔥','👏','🏆')),
+  primary key (workout_id, group_id, user_id),
+  foreign key (workout_id, group_id) references workout_share on delete cascade
+);
+
+create table share_comment (
+  id uuid primary key default gen_random_uuid(),
+  workout_id uuid, group_id uuid,
+  user_id uuid not null references auth.users on delete cascade,
+  body text not null check (char_length(body) between 1 and 280),
+  created_at timestamptz default now(),
+  deleted_at timestamptz,
+  foreign key (workout_id, group_id) references workout_share on delete cascade
 );
 
 create table challenge (
   id uuid primary key default gen_random_uuid(),
-  squad_id uuid references squad on delete cascade,
-  metric text not null,                 -- sessions / volume / streak
+  group_id uuid references training_group on delete cascade,
+  title text not null,
+  metric text not null check (metric in ('sessions','who_minutes','streak','volume_pct')),
+  target numeric not null,
+  min_proof_level smallint not null default 1,  -- nivel mínimo para que un entreno cuente
   starts_on date not null,
   ends_on date not null
 );
+
+create table content_report (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users on delete cascade,
+  group_id uuid references training_group on delete cascade,
+  target_type text not null check (target_type in ('share','comment','proof','user')),
+  target_id uuid not null,
+  reason text not null,
+  status text not null default 'open' check (status in ('open','resolved')),
+  created_at timestamptz default now()
+);
+
+create table user_block (
+  blocker_id uuid references auth.users on delete cascade,
+  blocked_id uuid references auth.users on delete cascade,
+  primary key (blocker_id, blocked_id)
+);
+-- La ubicación del gimnasio NO se guarda en el servidor: el check-in se calcula en el móvil.
 
 create table achievement (
   code text primary key,
@@ -513,7 +692,8 @@ create policy "write own custom" on exercise
 |---|---|---|
 | 500 MB de base de datos | ~cientos de miles de series | Fotos fuera de la BD; catálogo compacto |
 | 50 000 MAU | Muy holgado al inicio | — |
-| 1 GB de Storage | Limitado | Fotos de progreso solo en local por defecto |
+| 1 GB de Storage | Limitado; los comprobantes son lo que más ocupa | Fotos de progreso solo en local. Comprobantes comprimidos (foto ~150 KB, video ~3 MB), retención de 7 días para videos y 30 para fotos, y miniaturas en el feed. Estimación: 50 usuarios activos ≈ 250–300 MB |
+| Transferencia de salida (egress) | Cada vez que alguien ve un comprobante consume cuota | El feed carga miniaturas; el archivo completo solo se descarga al tocarlo |
 | **Pausa tras 1 semana sin actividad** | La sincronización falla si nadie usa la app | Como la app es offline-first, sigue funcionando. Opcional: un ping semanal con GitHub Actions (cron gratuito) durante la beta |
 | 2 proyectos activos | — | 1 proyecto `prod` + entorno local con la CLI para desarrollo |
 
@@ -620,6 +800,15 @@ push tag v1.2.0 →
 - **Política de privacidad y términos** publicados en GitHub Pages y enlazados dentro de la app (necesario para Health Connect).
 - Aviso médico: "No sustituye el consejo profesional", más el PAR-Q+.
 - Atribución de wger (CC-BY-SA) y Open Food Facts (ODbL) en la pantalla "Acerca de".
+- **Grupos y comprobantes:**
+  - Compartir es opt-in.
+  - Bucket `proofs` privado con URLs firmadas de corta duración. Sus políticas de Storage solo permiten leer a los miembros de los grupos donde se compartió el entreno.
+  - Metadatos EXIF y GPS eliminados.
+  - Difuminado de rostros de terceros.
+  - El check-in en el gimnasio se calcula en el móvil.
+  - Edad mínima de 16 años para grupos.
+  - Política de contenido aceptable, con herramientas para reportar, bloquear y expulsar.
+- Moderación: **no hay detección automática de contenido inapropiado gratuita y fiable**. La moderación es humana (reportes y admins del grupo). Hay que decirlo en la política de contenido.
 
 ---
 
@@ -667,37 +856,87 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
 - [x] Design system en Compose: tokens de Figma, tipografía, formas, `GymButton`, `GymChip`, `EvidenceBadge` *(pendiente: empaquetar la fuente Inter)*
 - [x] Migraciones de Supabase: esquema completo, RLS, triggers, perfil automático *(pendiente: crear el proyecto y aplicarlas)*
 - [x] Script de importación de wger → `supabase/seed_exercises.sql` *(pendiente: ejecutarlo y revisar las traducciones)*
-- [x] `evidence_rule` sembrada (17 reglas), con un test que la sincroniza con `EvidenceCatalog.kt`
+- [x] `evidence_rule` sembrada (19 reglas), con un test que la sincroniza con `EvidenceCatalog.kt`
 - [x] Núcleo del motor: `SplitSelector`, `VolumeTargets`, `FractionalVolume` + tests
 - [x] CI en GitHub Actions: tests, APK debug, comprobación del importador *(detekt/ktlint en la Fase 1)*
-- [ ] Primera compilación verificada (requiere instalar el Android SDK)
+- [x] Primera compilación verificada (21-12-2026): APK debug sin errores y 86 tests en verde (motor 55, datos 26, evidencia 5). Se subió AGP 9.0.1 → 9.1.1, Gradle 9.1.0 → 9.3.1 y compileSdk 36 → 37, que exige el BOM de Compose 2026.09.00; targetSdk sigue en 36
 
 ### Fase 1: MVP (8–10 semanas)
-- [ ] Room + repositorios + sincronización con outbox
-- [ ] Auth (email, Google, anónimo) con supabase-kt
-- [ ] Onboarding con PAR-Q+ y cuestionario
-- [ ] **`core:engine`: generador de rutinas + tests exhaustivos**
-- [ ] Biblioteca de ejercicios, rutinas manuales y plantillas
-- [ ] Sesión en vivo: registro en 1 toque, temporizador, RIR
-- [ ] Historial, gráficas, récords, volumen por músculo frente al objetivo
-- [ ] Medidas corporales, importación/exportación CSV
-- [ ] Pantalla "¿Por qué?" con las citas
+- [x] Room + repositorios + sincronización con outbox *(compila; sin probar en un dispositivo)*
+  - Módulo `core:data`: Room (rutinas, días, ejercicios, entrenos, series), outbox transaccional y cursores de descarga
+  - Motor de sincronización: subida por orden de dependencias, descarga paginada por `(updated_at, id)`, los cambios locales sin subir no se sobrescriben
+  - WorkManager: sincroniza 10 s después de cada cambio (con reintentos) y cada 6 h
+  - Catálogo base con UUID estables y `supabase/seed_base_exercises.sql` generado
+  - Botón «Guardar como mi rutina» en la pantalla del generador
+  - Pendiente: la sincronización arranca cuando haya sesión (siguiente punto: Auth)
+- [x] Auth (email, Google, anónimo) con supabase-kt *(compila; sin probar en un dispositivo)*
+  - Correo y contraseña con confirmación, Google con Credential Manager y nonce, invitado convertible en cuenta permanente, y modo «solo en este móvil»
+  - Al iniciar sesión, lo creado antes se sube a la cuenta; al cerrar sesión se borran los datos locales (con aviso de cambios sin subir)
+  - Pendiente: recuperar contraseña (necesita enlace profundo a la app) y CAPTCHA para invitados antes de publicar
+- [x] Onboarding con PAR-Q+ y cuestionario *(compila; sin probar en un dispositivo)*
+  - Aviso médico, año de nacimiento (mínimo 16 años, aviso para menores), cribado de 7 preguntas basado en el PAR-Q+, resultado con su fuente y cuestionario de objetivos que genera y guarda la primera rutina
+  - Del cribado solo se guardan el resultado y la fecha, no las respuestas; se repite cada 12 meses o a petición
+  - Perfil en Room sincronizado con `public.profile`; en un móvil nuevo se espera a bajarlo antes de repetir el onboarding
+  - Nueva regla de evidencia `SCREENING_PARQ` (PAR-Q+ Collaboration; ACSM, Riebe et al. 2015)
+  - Pendiente antes de publicar: sustituir la redacción propia por la versión oficial en español del PAR-Q+ con permiso de sus autores
+- [x] **`core:engine`: generador de rutinas + tests exhaustivos** *(compilado; 55 tests en verde)*
+  - Catálogo base offline de 74 ejercicios con equipo, zonas que cargan y exigencia técnica
+  - Selección por huecos y patrones, volumen fraccional con techo de 20, prescripción por objetivo, ajuste al tiempo, mayores de 65 y PAR-Q+
+  - Tests sobre las 2.500 combinaciones del cuestionario
+  - Pantalla provisional del cuestionario con la rutina en vivo y las fuentes
+- [x] Biblioteca de ejercicios, rutinas manuales y plantillas *(compila; sin probar en un dispositivo)*
+  - Biblioteca: búsqueda sin tildes por nombre, músculo o equipo; filtro por músculo y por el equipo del perfil; los contraindicados por tus lesiones se ocultan (o se muestran marcados con ⚠)
+  - Editor de la rutina activa: renombrar, añadir y quitar días, añadir ejercicios con la prescripción del motor, editar series/reps/RIR/descanso (con avisos si baja de 60 s o va al fallo), reordenar, quitar y sustituir
+  - Sustitutos («máquina ocupada»): mismo patrón de movimiento (o mismo músculo en aislamiento), compatibles con equipo y lesiones, priorizando el mismo tipo de carga
+  - 7 plantillas con su regla de evidencia; pasan por el generador, así respetan lesiones, edad y PAR-Q+, y se pueden editar
+  - Rutinas creadas desde cero; lista de rutinas guardadas para cambiar la activa o borrarlas (borrado lógico, el historial se conserva)
+- [x] Sesión en vivo: registro en 1 toque, temporizador, RIR *(compila; sin probar en un dispositivo)*
+  - Pestañas «Entrenar» y «Rutina»; «Entrenar» marca el día que toca, reanuda el entreno en curso (máx. 12 h) y muestra el historial reciente
+  - Cada serie viene rellenada con la sesión anterior; doble progresión (`PROGRESSION_2_10`): al completar el tope del rango en todas las series sin bajar del RIR objetivo, +2,5 % tren superior / +5 % inferior, redondeado al incremento del equipo
+  - Descanso con cuenta atrás, +15 s y saltar; vibra en pantalla y avisa con notificación en segundo plano (`AlarmManager`)
+  - Deshacer la última serie, descartar un entreno vacío, resumen al terminar; peso en kg en la base de datos y kg/lb en pantalla
+- [x] Historial, gráficas, récords, volumen por músculo frente al objetivo *(compila; sin probar en un dispositivo)*
+  - Pestaña «Progreso»: sesiones de la semana frente al mínimo de la OMS y racha de semanas cumpliéndolo
+  - Series efectivas por músculo (esta semana o la anterior) frente al objetivo de la rutina, con el recuento fraccional del generador
+  - Récords por ejercicio: 1RM estimado (Epley, solo hasta 10 repeticiones; nueva regla `E1RM_ESTIMATE`) o mejor serie en ejercicios sin carga
+  - Gráfica de evolución por ejercicio e historial con el detalle de cada entreno; los récords nuevos aparecen en el resumen al terminar
+- [x] Medidas corporales, importación/exportación CSV *(compila; sin probar en un dispositivo)*
+  - Medidas (peso, % grasa, cintura, cadera, pecho, brazo, muslo) con gráfica por medida y validación de errores de tecleo
+  - **Solo en el móvil por defecto**; sincronizarlas con la cuenta es opcional y desactivarlo borra la copia del servidor (si no hay red, queda pendiente para la siguiente sincronización)
+  - Exportación CSV de entrenos y de medidas con el selector de archivos del sistema; celdas protegidas contra fórmulas
+  - Importación de entrenos desde Strong, Hevy y el CSV propio, con resumen previo (ejercicios sin equivalencia, filas omitidas, libras en Strong); ids estables, así que reimportar no duplica
+  - Pendiente: exportación JSON completa y fotos de progreso (solo locales)
+- [x] Pantalla "¿Por qué?" con las citas *(compila; sin probar en un dispositivo)*
+  - Botón «¿Por qué?» reutilizable: hoja con cada regla, su nivel de evidencia explicado en llano, la cita y el enlace a la fuente
+  - Presente en cada ejercicio de la rutina generada, el volumen semanal, las notas, el editor, la sesión en vivo (prescripción, progresión y descanso), las plantillas, el cuestionario de salud y «Progreso»
+  - Pantalla «¿En qué se basa GymApp?» con todas las reglas agrupadas por nivel de evidencia
 - [ ] Actualizador integrado + pipeline de releases
 - [ ] **Beta cerrada** (cuenta de distribución limitada, ≤ 20 testers)
 
-### Fase 2: diferenciación (6–8 semanas)
+### Fase 2: diferenciación + grupos (9–11 semanas)
 - [ ] Progresión automática y detección de estancamiento
 - [ ] Health Connect + Readiness Score
 - [ ] Mapa de calor muscular
 - [ ] Registro por voz, widgets
 - [ ] Nutrición ligera + escáner
 - [ ] Cardio frente a la meta de la OMS; perfiles de equipamiento y "máquina ocupada"
+- [ ] **Grupos**: crear y unirse (código, QR, enlace), roles, feed privado, reacciones, comentarios, moderación
+- [ ] **Comprobantes nivel 0–3 (foto)**: sello de sesión, sensor de Health Connect, foto en vivo con marca de agua, EXIF eliminado
+- [x] Esquema, triggers (`compute_proof_level`, `refresh_share_proof_level`, `apply_proof_review`), RLS, RPC (`join_group`, `set_member_role`, `ban_member`, `group_member_profiles`) y bucket `proofs` → ya en `supabase/migrations/` *(sin aplicar todavía)*
+- [ ] Retención automática (`pg_cron` + Edge Function `proof-cleanup`)
+- [ ] Retos de grupo con nivel mínimo de comprobante; clasificación por constancia
+- [ ] Notificaciones (FCM o WorkManager)
+- [ ] Diseño en Figma: pantallas "Grupo / feed" y "Añadir comprobante"
 
 ### Fase 3: innovación (8–12 semanas)
 - [ ] Corrección de técnica con la cámara (empezando por sentadilla, press de banca y peso muerto)
+- [ ] **Comprobante en video + nivel 4 "Reps verificadas"** (reutiliza el conteo de repeticiones del form check)
+- [ ] Aprobación de comprobantes por coach/admin; grupos de tipo coach con rutinas compartidas
+- [ ] Check-in "En el gimnasio" (geocerca calculada en el móvil)
+- [ ] Difuminado de rostros de terceros (ML Kit Face Detection)
+- [ ] "Entrenando ahora" en tiempo real (Realtime)
 - [ ] Ghost Mode
 - [ ] Gamificación y logros
-- [ ] Escuadras y retos (Realtime + pg_cron)
 - [ ] Tarjetas para compartir
 - [ ] Coach con IA (motor de reglas → Gemini Nano opcional)
 
@@ -716,6 +955,9 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
 | Usuarios que completan la semana 1 de la rutina generada | > 60 % |
 | Retención D30 | > 25 % |
 | Usuarios que cumplen ≥ 2 sesiones/semana (mínimo de la OMS) | > 50 % de los activos |
+| Retención D30 de usuarios en un grupo frente a los que no están en ninguno | ≥ +10 puntos |
+| Entrenos compartidos con comprobante de nivel ≥ 1 (Registrado) | > 80 % |
+| Reportes de contenido resueltos en < 48 h | > 90 % |
 | Crash-free rate | > 99.5 % |
 | Base de datos de Supabase | < 70 % del límite gratuito |
 

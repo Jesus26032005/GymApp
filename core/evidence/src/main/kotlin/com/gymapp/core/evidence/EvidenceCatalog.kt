@@ -1,5 +1,6 @@
 package com.gymapp.core.evidence
 
+import com.gymapp.core.model.EvidenceLevel
 import com.gymapp.core.model.EvidenceLevel.HIGH
 import com.gymapp.core.model.EvidenceLevel.LOW
 import com.gymapp.core.model.EvidenceLevel.MODERATE
@@ -34,6 +35,8 @@ object EvidenceCatalog {
     const val PROGRESSION_2_10 = "PROGRESSION_2_10"
     const val DELOAD_4_8 = "DELOAD_4_8"
     const val BEGINNER_SIMPLE = "BEGINNER_SIMPLE"
+    const val SCREENING_PARQ = "SCREENING_PARQ"
+    const val E1RM_ESTIMATE = "E1RM_ESTIMATE"
 
     val rules: List<EvidenceRule> = listOf(
         EvidenceRule(HEALTH_MIN_2D, "Fuerza al menos 2 días por semana con los grandes grupos musculares.", HIGH, WHO_2020, WHO_URL),
@@ -53,10 +56,26 @@ object EvidenceCatalog {
         EvidenceRule(PROGRESSION_2_10, "Aumentar la carga ~2–10 % al completar el rango de repeticiones (doble progresión).", MODERATE, "ACSM 2009; NSCA Essentials of Strength Training and Conditioning"),
         EvidenceRule(DELOAD_4_8, "Descarga cada 4–8 semanas o ante estancamiento/fatiga.", LOW, "Consenso práctico"),
         EvidenceRule(BEGINNER_SIMPLE, "Lo más importante es pasar de no entrenar a entrenar: programas simples de cuerpo completo.", HIGH, ACSM_2026, ACSM_URL),
+        EvidenceRule(SCREENING_PARQ, "Antes de empezar, un cribado tipo PAR-Q+: si hay alguna respuesta positiva, consultar a un profesional de la salud y empezar con intensidad baja.", MODERATE, "PAR-Q+ Collaboration (Warburton et al. 2011); Riebe et al. 2015, ACSM Preparticipation Screening (Med Sci Sports Exerc 47:2473)", "https://eparmedx.com/"),
+        EvidenceRule(E1RM_ESTIMATE, "El 1RM estimado con fórmulas como la de Epley es una aproximación útil hasta ~10 repeticiones; con más, pierde precisión.", MODERATE, "Epley 1985; LeSuer et al. 1997, J Strength Cond Res 11(4):211–213"),
     )
 
     private val byCode = rules.associateBy { it.code }
 
     fun get(code: String): EvidenceRule =
         byCode[code] ?: error("Regla de evidencia desconocida: $code")
+
+    /**
+     * Reglas para el botón "¿Por qué?": sin repetir, de más a menos evidencia, ignorando códigos
+     * desconocidos (p. ej. llegados del servidor desde una versión más nueva de la app).
+     */
+    fun rulesFor(codes: Collection<String>): List<EvidenceRule> =
+        codes.distinct().mapNotNull { byCode[it] }.sortedBy { it.level.ordinal }
+
+    /** Qué significa cada nivel, en lenguaje llano (política de evidencia, PLAN.md §2.2). */
+    fun levelExplanationEs(level: EvidenceLevel): String = when (level) {
+        EvidenceLevel.HIGH -> "Evidencia alta: guías oficiales (OMS, ACSM) o metaanálisis con resultados consistentes."
+        EvidenceLevel.MODERATE -> "Evidencia moderada: varios estudios la apoyan, pero con matices o resultados no del todo uniformes."
+        EvidenceLevel.LOW -> "Evidencia baja: práctica común o consenso de entrenadores, sin estudios sólidos que la confirmen."
+    }
 }

@@ -40,7 +40,9 @@ insert into public.evidence_rule (code, statement_es, evidence_level, citation, 
   ('PERIODIZATION_SIMPLE', 'La periodización compleja no mejora de forma consistente los resultados; prima la constancia.', 'moderate', 'ACSM Position Stand 2026', 'https://acsm.org/resistance-training-guidelines-update-2026/'),
   ('PROGRESSION_2_10', 'Aumentar la carga ~2–10 % al completar el rango de repeticiones (doble progresión).', 'moderate', 'ACSM 2009; NSCA Essentials of Strength Training and Conditioning', null),
   ('DELOAD_4_8', 'Descarga cada 4–8 semanas o ante estancamiento/fatiga.', 'low', 'Consenso práctico', null),
-  ('BEGINNER_SIMPLE', 'Lo más importante es pasar de no entrenar a entrenar: programas simples de cuerpo completo.', 'high', 'ACSM Position Stand 2026', 'https://acsm.org/resistance-training-guidelines-update-2026/')
+  ('BEGINNER_SIMPLE', 'Lo más importante es pasar de no entrenar a entrenar: programas simples de cuerpo completo.', 'high', 'ACSM Position Stand 2026', 'https://acsm.org/resistance-training-guidelines-update-2026/'),
+  ('SCREENING_PARQ', 'Antes de empezar, un cribado tipo PAR-Q+: si hay alguna respuesta positiva, consultar a un profesional de la salud y empezar con intensidad baja.', 'moderate', 'PAR-Q+ Collaboration (Warburton et al. 2011); Riebe et al. 2015, ACSM Preparticipation Screening (Med Sci Sports Exerc 47:2473)', 'https://eparmedx.com/'),
+  ('E1RM_ESTIMATE', 'El 1RM estimado con fórmulas como la de Epley es una aproximación útil hasta ~10 repeticiones; con más, pierde precisión.', 'moderate', 'Epley 1985; LeSuer et al. 1997, J Strength Cond Res 11(4):211–213', null)
 on conflict (code) do update set statement_es = excluded.statement_es, evidence_level = excluded.evidence_level,
   citation = excluded.citation, url = excluded.url;
 

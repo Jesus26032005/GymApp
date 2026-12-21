@@ -21,20 +21,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Mientras no exista gradle-wrapper.jar en el repo se usa Gradle 9.1.0 directamente.
-      # Cuando se genere el wrapper (ver README), cambiar `gradle` por `./gradlew`.
+      # Valida gradle-wrapper.jar contra los checksums oficiales y cachea dependencias
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.1.0"
 
-      - name: Tests unitarios (motor, evidencia)
-        run: gradle :core:model:test :core:evidence:test :core:engine:test
+      - name: Tests unitarios (motor, evidencia, datos)
+        run: ./gradlew :core:model:test :core:evidence:test :core:engine:test :core:data:testDebugUnitTest
 
       - name: Compilar APK debug
-        run: gradle :app:assembleDebug
+        run: ./gradlew :app:assembleDebug
 
       - name: Comprobar importador wger
         run: python3 -I -m py_compile tools/wger_import/import_wger.py
+
+      - name: Seed del catálogo base al día
+        run: |
+          python3 -I tools/base_exercises/gen_seed.py
+          git diff --exit-code supabase/seed_base_exercises.sql
 
       - uses: actions/upload-artifact@v4
         with:

@@ -65,4 +65,13 @@ data class Exercise(
     val secondaryMuscles: Set<MuscleGroup> = emptySet(),
     val equipment: Set<Equipment> = emptySet(),
     val contraindications: Set<BodyArea> = emptySet(),
-)
+    /** Exigencia técnica: 1 sencillo (máquinas, guiados) · 2 medio · 3 alto (barra libre, dominadas). */
+    val skill: Int = 1,
+    /** Se mide en segundos (plancha, equilibrio) en lugar de repeticiones. */
+    val timed: Boolean = false,
+) {
+    init {
+        require(primaryMuscles.isNotEmpty()) { "El ejercicio $id necesita al menos un músculo primario" }
+        require(skill in 1..3) { "skill fuera de rango en $id" }
+    }
+}

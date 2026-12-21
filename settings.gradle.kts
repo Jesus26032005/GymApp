@@ -28,4 +28,5 @@ include(
     ":core:evidence",
     ":core:engine",
     ":core:designsystem",
+    ":core:data",
 )
