@@ -1,5 +1,7 @@
 package com.gymapp.feature.progress
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -148,11 +150,14 @@ fun DataScreen(container: DataContainer, onBack: () -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
                     Text("${p.workouts.size} entrenos · ${p.setCount} series")
                     if (p.format == CsvFormat.STRONG) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = pounds, onCheckedChange = { lb ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().toggleable(value = pounds, role = Role.Checkbox, onValueChange = { lb ->
                                 pounds = lb
                                 pendingText?.let { preview = WorkoutCsv.parse(it, ZoneId.systemDefault(), poundsIfUnknown = lb) }
-                            })
+                            }),
+                        ) {
+                            Checkbox(checked = pounds, onCheckedChange = null)
                             Text("Mi Strong estaba en libras (lb)", style = MaterialTheme.typography.bodyMedium)
                         }
                     }

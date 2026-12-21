@@ -258,6 +258,18 @@ private fun RestBanner(remainingSeconds: Long, label: String, onAdd: () -> Unit,
             GymChip("+15 s", false, onAdd)
             GymChip("Saltar", false, onSkip)
         }
+        val context = LocalContext.current
+        // Se vuelve a comprobar al volver de Ajustes (la pantalla se recompone con cada segundo del contador)
+        if (!RestAlarm.exactAllowed(context)) {
+            TextButton(onClick = { RestAlarm.requestExact(context) }) {
+                Text(
+                    "Con la app cerrada el aviso puede llegar tarde. Permitir avisos puntuales",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = GymTheme.extended.textTertiary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -281,7 +293,7 @@ private fun ExerciseCard(
     // La serie siguiente hereda el peso de la anterior de hoy; las repeticiones, de la sugerencia.
     // Se recalcula cuando llega la sugerencia (se carga de Room tras la primera composición).
     var weightKg by remember(plan.id, index, coaching != null) { mutableStateOf(done.lastOrNull()?.weightKg ?: target?.weightKg) }
-    var reps by remember(plan.id, index, coaching != null) { mutableIntStateOf(target?.reps ?: done.lastOrNull()?.reps ?: plan.repMin) }
+    var reps by remember(plan.id, index, coaching != null) { mutableIntStateOf(done.lastOrNull()?.reps ?: target?.reps ?: plan.repMin) }
     var rir by remember(plan.id, index, coaching != null) { mutableStateOf(plan.targetRir) }
 
     Column(

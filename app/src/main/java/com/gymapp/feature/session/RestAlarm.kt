@@ -41,11 +41,22 @@ object RestAlarm {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    /** Sin este permiso Android retrasa el aviso hasta un par de minutos. */
+    fun exactAllowed(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** Abre el ajuste del sistema para permitir alarmas exactas a GymApp. */
+    fun requestExact(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:${context.packageName}"))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+
     fun schedule(context: Context, triggerAtMillis: Long, title: String) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context, title)
-        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-        if (exactAllowed) {
+        if (exactAllowed(context)) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
         } else {
             alarms.setWindow(AlarmManager.RTC_WAKEUP, triggerAtMillis, 5_000, pending)

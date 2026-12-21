@@ -860,6 +860,8 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
 - [x] Núcleo del motor: `SplitSelector`, `VolumeTargets`, `FractionalVolume` + tests
 - [x] CI en GitHub Actions: tests, APK debug, comprobación del importador *(detekt/ktlint en la Fase 1)*
 - [x] Primera compilación verificada (21-12-2026): APK debug sin errores y 86 tests en verde (motor 55, datos 26, evidencia 5). Se subió AGP 9.0.1 → 9.1.1, Gradle 9.1.0 → 9.3.1 y compileSdk 36 → 37, que exige el BOM de Compose 2026.09.00; targetSdk sigue en 36
+- [x] Primera prueba en emulador (API 37, sin Supabase): onboarding, cuestionario de salud, rutina generada, sesión en vivo con descanso y notificación, progreso, medidas y «¿Por qué?» funcionan sin cierres. Corregido: casillas pulsables en toda la fila, iconos de la barra de estado invisibles, reps que no se arrastraban entre series y aviso de descanso que llegaba ~1,5 min tarde por no declarar SCHEDULE_EXACT_ALARM
+- [ ] Probar en un móvil real y con Supabase (login con Google, sincronización)
 
 ### Fase 1: MVP (8–10 semanas)
 - [x] Room + repositorios + sincronización con outbox *(compila; sin probar en un dispositivo)*

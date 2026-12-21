@@ -1,5 +1,7 @@
 package com.gymapp.feature.onboarding
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.gymapp.feature.common.WhyButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +94,7 @@ fun OnboardingScreen(
         when (page) {
             Page.WELCOME -> {
                 var accepted by rememberSaveable { mutableStateOf(false) }
-                Title("Bienvenida", "Antes de crear tu rutina necesitamos unos datos y comprobar que puedes entrenar con seguridad.")
+                Title("Te damos la bienvenida", "Antes de crear tu rutina necesitamos unos datos y comprobar que puedes entrenar con seguridad.")
                 OutlinedTextField(
                     value = displayName, onValueChange = { displayName = it.take(40) },
                     label = { Text("Cómo quieres que te llamemos (opcional)") }, singleLine = true,
@@ -105,8 +107,11 @@ fun OnboardingScreen(
                     supportingText = { Text("Activa las recomendaciones para mayores de 65 y la edad mínima de ${HealthScreening.MIN_AGE} años.") },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = accepted, onCheckedChange = { accepted = it })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().toggleable(value = accepted, role = Role.Checkbox, onValueChange = { accepted = it }),
+                ) {
+                    Checkbox(checked = accepted, onCheckedChange = null)
                     Text(
                         "Entiendo que GymApp no sustituye el consejo médico ni de un profesional del ejercicio.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
