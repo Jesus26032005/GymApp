@@ -24,8 +24,11 @@ jobs:
       # Valida gradle-wrapper.jar contra los checksums oficiales y cachea dependencias
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Tests unitarios (motor, evidencia, datos)
-        run: ./gradlew :core:model:test :core:evidence:test :core:engine:test :core:data:testDebugUnitTest
+      - name: Tests unitarios (motor, evidencia, datos, actualizador)
+        run: ./gradlew :core:model:test :core:evidence:test :core:engine:test :core:data:testDebugUnitTest :core:updater:testDebugUnitTest
+
+      - name: Tests del script de publicación
+        run: python3 -I tools/release/test_publish_release.py
 
       - name: Compilar APK debug
         run: ./gradlew :app:assembleDebug

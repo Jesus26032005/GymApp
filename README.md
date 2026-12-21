@@ -24,11 +24,13 @@ core/evidence/        Catálogo de reglas científicas citables ("¿Por qué?") 
 core/engine/          Motor de rutinas (generador, catálogo base de ejercicios) — Kotlin puro
 core/data/            Room, repositorios y sincronización con Supabase (outbox + WorkManager)
 core/designsystem/    Tema Compose + componentes (GymButton, GymChip, EvidenceBadge)
+core/updater/         Actualizador de la distribución propia: descarga, verifica e instala el APK
 supabase/migrations/  Esquema y políticas RLS
 supabase/seed.sql     Músculos, equipo, reglas de evidencia, logros
 supabase/seed_base_exercises.sql  Catálogo base de la app (generado)
 tools/wger_import/    Genera supabase/seed_exercises.sql desde wger.de
 tools/base_exercises/ Genera supabase/seed_base_exercises.sql desde el catálogo Kotlin
+tools/release/        Crear la clave de firma y registrar versiones en Supabase
 ```
 
 ## Requisitos (todos gratuitos)
@@ -103,3 +105,68 @@ Genera `supabase/seed_exercises.sql`, que se ejecuta después de `seed.sql`. Los
 ## Coherencia de las reglas de evidencia
 
 `core/evidence/EvidenceCatalog.kt` y `supabase/seed.sql` deben tener los mismos códigos de regla. `EvidenceCatalogTest` falla si dejan de coincidir.
+
+## Publicar una versión
+
+La app se distribuye fuera de Play Store (PLAN.md, sección 7). Al empujar un tag `vX.Y.Z`, el workflow `.github/workflows/release.yml`:
+1. pasa los tests;
+2. compila el APK release (R8) y lo firma;
+3. comprueba que la firma es la tuya y que la versión coincide con el tag;
+4. lo publica en GitHub Releases con su SHA-256;
+5. y por último lo registra en la tabla `app_release`, que es lo que consultan las apps instaladas.
+
+### Una sola vez: la clave de firma
+
+```bash
+tools/release/create_keystore.sh ~/gymapp-release.jks
+```
+
+**Guarda el `.jks` y su contraseña en dos sitios seguros** (gestor de contraseñas y un disco externo). Si se pierden, las apps instaladas no podrán actualizarse nunca más: Android solo acepta actualizaciones firmadas con la misma clave. No lo guardes dentro del repositorio (`*.jks` y `keystore.properties` están en `.gitignore`).
+
+Para firmar en local, crea `keystore.properties` en la raíz (no se sube):
+```
+storeFile=/home/tu-usuario/gymapp-release.jks
+storePassword=…
+keyAlias=gymapp
+keyPassword=…
+```
+
+### Una sola vez: secretos de GitHub
+
+En *Settings ▸ Environments* crea el entorno **`release`** (puedes exigir tu aprobación antes de cada publicación) y añade estos secretos:
+
+| Secreto | Valor |
+|---|---|
+| `RELEASE_KEYSTORE_BASE64` | `base64 -w0 ~/gymapp-release.jks` |
+| `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_PASSWORD` | La contraseña del keystore (en PKCS12 son la misma) |
+| `RELEASE_KEY_ALIAS` | `gymapp` |
+| `RELEASE_CERT_SHA256` | La huella que imprime `create_keystore.sh` |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Los mismos que en `local.properties` |
+| `GOOGLE_WEB_CLIENT_ID` | El mismo que en `local.properties` (opcional) |
+| `SUPABASE_SERVICE_ROLE_KEY` | *Project Settings ▸ API ▸ service_role*. Solo la usa el último paso para escribir en `app_release`; **nunca** va en la app |
+
+### Cada versión
+
+```bash
+git tag -a v0.1.0 -m "Primera beta cerrada
+• Generador de rutinas, sesión en vivo y progreso"
+git push origin v0.1.0
+```
+
+- El mensaje del tag es el changelog que verá la gente en la app.
+- Añade una línea `[obligatoria]` para que las versiones anteriores tengan que actualizar. Solo se exige cuando la app consigue consultar el servidor, así que sin red se sigue pudiendo entrenar.
+- El versionCode sale del tag: `1.2.3` → `10203`. Solo se admiten tags `X.Y.Z` sin sufijos, y el commit tiene que estar en `main`.
+
+### Cómo actualiza la app
+
+- **Cuándo comprueba:** al abrirla (como mucho una vez por hora) y con un trabajo diario que avisa con una notificación. También desde *Rutina ▸ Buscar actualizaciones*.
+- **Antes de instalar** comprueba el SHA-256 y que el APK sea de GymApp, de la versión anunciada y con la misma firma. Después lo instala con `PackageInstaller`.
+- **La primera vez**, Android pide permitir que GymApp instale apps. Si aparece un aviso de Play Protect, hay que elegir «Instalar de todos modos».
+
+**Probar el actualizador en local** (emulador, builds de depuración, que comparten la clave de depuración):
+```bash
+./gradlew :app:assembleDebug -Pgymapp.versionName=0.2.0        # la versión "nueva": sirve su APK
+./gradlew :app:assembleDebug -Pgymapp.versionName=0.1.0 -Pupdater.manifestUrl=http://10.0.2.2:8765/release.json
+```
+`release.json` lleva las columnas de `app_release` (`version_code`, `version_name`, `min_supported_code`, `apk_url`, `sha256`, `changelog_es`). Sírvelo con `python3 -m http.server 8765`. En depuración se acepta http, pero solo hacia el ordenador (`10.0.2.2`/`localhost`).
+

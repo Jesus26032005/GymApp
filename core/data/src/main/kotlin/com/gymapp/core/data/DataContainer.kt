@@ -1,5 +1,8 @@
 package com.gymapp.core.data
 
+import com.gymapp.core.data.release.JsonManifestReleaseSource
+import com.gymapp.core.data.release.SupabaseReleaseSource
+import com.gymapp.core.updater.ReleaseSource
 import android.content.Context
 import com.gymapp.core.data.db.GymDatabase
 import com.gymapp.core.data.repository.ProfileRepository
@@ -83,6 +86,16 @@ class DataContainer(context: Context) {
     }
 
     val remote: RemoteSource? = supabase?.let { SupabaseRemoteSource(it) }
+
+    /**
+     * De dónde lee el actualizador la última versión. En depuración solo el JSON de prueba:
+     * un build de depuración no puede instalar encima un APK de release (firmas distintas).
+     */
+    val releaseSource: ReleaseSource? = when {
+        BuildConfig.UPDATER_MANIFEST_URL.isNotBlank() -> JsonManifestReleaseSource(BuildConfig.UPDATER_MANIFEST_URL)
+        BuildConfig.DEBUG -> null
+        else -> supabase?.let { SupabaseReleaseSource(it) }
+    }
     val syncEngine: SyncEngine? = remote?.let { SyncEngine(syncTables, outbox, it) }
 
     /** Usuario con sesión iniciada; espera a que Auth cargue la sesión guardada. */

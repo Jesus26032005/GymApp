@@ -1,0 +1,138 @@
+name: Release
+
+# Publica una versión al empujar un tag anotado vX.Y.Z desde main:
+#   git tag -a v0.1.0 -m "Novedades de la versión…"   (añade una línea «[obligatoria]» para forzar la actualización)
+#   git push origin v0.1.0
+# Secretos necesarios (Settings ▸ Secrets and variables ▸ Actions, entorno «release»): ver README, «Publicar una versión».
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write # crear el GitHub Release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Permite exigir aprobación manual antes de usar los secretos (Settings ▸ Environments ▸ release)
+    environment: release
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar el tag
+        id: version
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "::error::El tag debe ser vX.Y.Z (recibido: $TAG)"; exit 1; }
+          version="${BASH_REMATCH[1]}"
+          # actions/checkout puede dejar el tag como ligero: se recupera el anotado con su mensaje
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          [ "$(git cat-file -t "$TAG")" = "tag" ] || { echo "::error::Usa un tag anotado (git tag -a): su mensaje es el changelog"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::El tag debe apuntar a un commit de main"; exit 1; }
+          git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP SIGNATURE-----$/,$d' > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::El mensaje del tag está vacío"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests
+        run: |
+          ./gradlew :core:model:test :core:evidence:test :core:engine:test :core:data:testDebugUnitTest :core:updater:testDebugUnitTest
+          python3 -I tools/release/test_publish_release.py
+
+      - name: Configuración de la app (servidor y Google)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          # Sin servidor la versión no podría avisar de las siguientes actualizaciones
+          [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::Faltan los secretos SUPABASE_URL o SUPABASE_ANON_KEY"; exit 1; }
+          {
+            echo "supabase.url=$SUPABASE_URL"
+            echo "supabase.anonKey=$SUPABASE_ANON_KEY"
+            echo "google.webClientId=$GOOGLE_WEB_CLIENT_ID"
+          } > local.properties
+
+      - name: Compilar y firmar el APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          GYMAPP_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          GYMAPP_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          GYMAPP_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Falta el secreto RELEASE_KEYSTORE_BASE64"; exit 1; }
+          export GYMAPP_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GYMAPP_KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease -Pgymapp.versionName="$VERSION"
+          rm -f "$GYMAPP_KEYSTORE_FILE"
+
+      - name: Verificar firma y versión
+        env:
+          EXPECTED_CERT: ${{ secrets.RELEASE_CERT_SHA256 }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          # Salidas a variables antes de filtrar: con pipefail, grep -q o head cortarían la tubería (SIGPIPE)
+          verify="$("$bt/apksigner" verify --verbose --print-certs "$apk")"
+          [[ "$verify" == *"Verified using v2 scheme (APK Signature Scheme v2): true"* ]] || { echo "::error::Firma v2 no verificada"; exit 1; }
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$verify")"
+          [ -n "$EXPECTED_CERT" ] || { echo "::error::Falta el secreto RELEASE_CERT_SHA256"; exit 1; }
+          [ "$actual" = "$EXPECTED_CERT" ] || { echo "::error::El APK no está firmado con la clave esperada"; exit 1; }
+          expected_code="$(python3 -I -c 'import sys; sys.path.insert(0, "tools/release"); from publish_release import version_code; print(version_code(sys.argv[1]))' "$VERSION")"
+          badging="$("$bt/aapt2" dump badging "$apk")"
+          [[ "${badging%%$'\n'*}" == *"versionCode='$expected_code' versionName='$VERSION'"* ]] \
+            || { echo "::error::versionCode/versionName del APK no coinciden con el tag"; exit 1; }
+          mkdir -p dist
+          cp "$apk" "dist/gymapp-$VERSION.apk"
+          (cd dist && sha256sum "gymapp-$VERSION.apk" > "gymapp-$VERSION.apk.sha256")
+          cat dist/*.sha256
+
+      - name: Crear el GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          sha="$(cut -d' ' -f1 "dist/gymapp-$VERSION.apk.sha256")"
+          { cat "$RUNNER_TEMP/notes.md"; echo; echo "SHA-256 del APK: \`$sha\`"; } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" "dist/gymapp-$VERSION.apk" "dist/gymapp-$VERSION.apk.sha256" \
+            --title "GymApp $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --verify-tag
+
+      # Último paso: las apps solo ven la versión cuando el APK ya está publicado
+      - name: Registrar la versión en Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha="$(cut -d' ' -f1 "dist/gymapp-$VERSION.apk.sha256")"
+          python3 -I tools/release/publish_release.py --version "$VERSION" --sha256 "$sha" \
+            --apk-url "https://github.com/$REPO/releases/download/$TAG/gymapp-$VERSION.apk" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Limpiar
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" local.properties

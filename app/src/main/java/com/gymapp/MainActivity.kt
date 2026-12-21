@@ -1,5 +1,10 @@
 package com.gymapp
 
+import com.gymapp.feature.update.UpdatePrompt
+import com.gymapp.feature.update.LocalUpdater
+import com.gymapp.core.updater.UpdaterOwner
+import com.gymapp.core.updater.Updater
+import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -55,12 +60,23 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val container = (application as DataContainerOwner).dataContainer
-        setContent { GymTheme { AppRoot(container) } }
+        val updater = (application as UpdaterOwner).updater
+        setContent {
+            GymTheme {
+                CompositionLocalProvider(LocalUpdater provides updater) {
+                    AppRoot(container)
+                    UpdatePrompt(updater)
+                }
+            }
+        }
     }
 
     override fun onStart() {
         super.onStart()
         RestAlarm.appVisible = true
+        val updater = (application as UpdaterOwner).updater
+        // Al volver de Ajustes tras permitir la instalación, se sigue con ella
+        if (updater.state.value is Updater.State.NeedsPermission) updater.startUpdate() else updater.checkIfStale()
     }
 
     override fun onStop() {

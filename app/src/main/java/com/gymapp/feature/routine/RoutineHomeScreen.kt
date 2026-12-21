@@ -1,5 +1,6 @@
 package com.gymapp.feature.routine
 
+import com.gymapp.feature.update.VersionRow
 import com.gymapp.feature.common.SourcesScreen
 import com.gymapp.feature.common.WhyButton
 import androidx.activity.compose.BackHandler
@@ -147,6 +148,7 @@ private fun RoutineHome(container: DataContainer, header: @Composable () -> Unit
                 }
             }
         }
+        VersionRow()
     }
 
     if (creating) {

@@ -729,7 +729,7 @@ Google exige ahora que **toda app instalada en un Android certificado provenga d
 ### 7.3 Actualizador integrado (`core:updater`)
 1. Al abrir la app (y una vez al día con WorkManager) se consulta `app_release` en Supabase.
 2. Si `version_code` es mayor que el actual, se muestra un diálogo con el changelog. Si la versión actual es menor que `min_supported_code`, la actualización es obligatoria.
-3. El APK se descarga con `DownloadManager` y se **verifica su SHA-256** antes de instalarlo.
+3. El APK se descarga en el almacenamiento privado de la app y se **verifica su SHA-256** mientras llega, además del paquete, la versión y la firma, antes de instalarlo. *(Cambio respecto a `DownloadManager`: su carpeta es pública y otra app podría cambiar el archivo entre la comprobación y la instalación.)*
 4. Se instala con `PackageInstaller` (permiso `REQUEST_INSTALL_PACKAGES`; el usuario autoriza la fuente una sola vez).
 5. **Firma**: un keystore propio (RSA 4096), con copia de seguridad fuera del repositorio. **Si se pierde, los usuarios no podrán actualizar.** Se usa el esquema de firma v2/v3.
 
@@ -912,7 +912,12 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
   - Botón «¿Por qué?» reutilizable: hoja con cada regla, su nivel de evidencia explicado en llano, la cita y el enlace a la fuente
   - Presente en cada ejercicio de la rutina generada, el volumen semanal, las notas, el editor, la sesión en vivo (prescripción, progresión y descanso), las plantillas, el cuestionario de salud y «Progreso»
   - Pantalla «¿En qué se basa GymApp?» con todas las reglas agrupadas por nivel de evidencia
-- [ ] Actualizador integrado + pipeline de releases
+- [x] Actualizador integrado + pipeline de releases (21-12-2026)
+  - `core:updater`: consulta `app_release`, diálogo con changelog («Más tarde» respeta 24 h; obligatoria si la versión es menor que `min_supported_code`), descarga privada con SHA-256, comprobación de paquete, versión y firma, e instalación con `PackageInstaller`. Además, aviso diario por notificación y «Buscar actualizaciones» en Rutina
+  - Probado en emulador de punta a punta: de 0.1.0 a 0.2.0 con permiso de instalación y confirmación de Android. 8 tests (política y descarga) y 2 del lector de `app_release`
+  - `release.yml`: tag anotado `vX.Y.Z` en `main` → tests → APK release firmado → firma y versión verificadas → GitHub Release con SHA-256 → fila en `app_release`. Versión derivada del tag (`1.2.3` → `10203`)
+  - APK release con R8 compilado y probado en emulador: 3,2 MB, firmas v2 y v3
+  - **Te toca a ti:** crear la clave (`tools/release/create_keystore.sh`) con su copia de seguridad, crear el repo en GitHub y añadir los secretos (README, «Publicar una versión»)
 - [ ] **Beta cerrada** (cuenta de distribución limitada, ≤ 20 testers)
 
 ### Fase 2: diferenciación + grupos (9–11 semanas)

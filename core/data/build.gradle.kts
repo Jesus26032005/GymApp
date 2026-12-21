@@ -23,6 +23,16 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("supabase.url", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProps.getProperty("supabase.anonKey", "")}\"")
     }
+    buildTypes {
+        // Solo para probar el actualizador en depuración: un JSON con las columnas de app_release,
+        // p. ej. updater.manifestUrl=http://10.0.2.2:8000/release.json (o -Pupdater.manifestUrl=...). En release se usa siempre Supabase.
+        debug {
+            buildConfigField("String", "UPDATER_MANIFEST_URL", "\"${providers.gradleProperty("updater.manifestUrl").orNull ?: localProps.getProperty("updater.manifestUrl", "")}\"")
+        }
+        release {
+            buildConfigField("String", "UPDATER_MANIFEST_URL", "\"\"")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -40,6 +50,7 @@ ksp {
 dependencies {
     api(project(":core:model"))
     api(project(":core:engine")) // la API pública expone GeneratedRoutine
+    api(project(":core:updater")) // expone ReleaseSource
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

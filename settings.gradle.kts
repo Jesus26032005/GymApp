@@ -29,4 +29,5 @@ include(
     ":core:engine",
     ":core:designsystem",
     ":core:data",
+    ":core:updater",
 )

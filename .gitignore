@@ -27,3 +27,5 @@ __pycache__/
 *.pyc
 # Caché del importador de wger
 tools/wger_import/.cache/
+# Artefactos del workflow de releases
+dist/
