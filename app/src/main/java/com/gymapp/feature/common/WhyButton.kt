@@ -1,5 +1,6 @@
 package com.gymapp.feature.common
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,8 @@ fun WhyButton(ruleCodes: Collection<String>, about: String? = null, modifier: Mo
         onClick = { open = true },
         modifier = modifier.semantics { contentDescription = "¿Por qué?" + (about?.let { " $it" } ?: "") + ": ver las fuentes" },
     ) {
-        Text("¿Por qué?", style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.evidence)
+        // El botón ya lleva la descripción completa: el texto no se lee otra vez
+        Text("¿Por qué?", style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.evidence, modifier = Modifier.clearAndSetSemantics { })
     }
     if (open) WhySheet(rules, about, onDismiss = { open = false })
 }

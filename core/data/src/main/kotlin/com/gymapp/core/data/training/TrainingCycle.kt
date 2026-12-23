@@ -31,8 +31,15 @@ class TrainingCycle(context: Context, private val clock: () -> Long = System::cu
         snooze(until, SNOOZE_AFTER_DELOAD_DAYS)
     }
 
-    fun endDeload() {
-        prefs.edit().remove(KEY_DELOAD_UNTIL).apply()
+    /** Terminarla en la primera hora cuenta como deshacer (se pulsó por error): el aviso puede volver. */
+    fun endDeload(now: Long = clock()) {
+        val started = _deloadUntil.value?.minus(Deload.DAYS * DAY_MS)
+        val edit = prefs.edit().remove(KEY_DELOAD_UNTIL)
+        if (started != null && now - started < UNDO_MS) {
+            edit.remove(KEY_SNOOZED_UNTIL)
+            _snoozedUntil.value = 0L
+        }
+        edit.apply()
         _deloadUntil.value = null
     }
 
@@ -53,6 +60,7 @@ class TrainingCycle(context: Context, private val clock: () -> Long = System::cu
         const val SNOOZE_DAYS = 14
         const val SNOOZE_AFTER_DELOAD_DAYS = 21
         private const val DAY_MS = 24L * 60 * 60 * 1000
+        private const val UNDO_MS = 60L * 60 * 1000
         private const val KEY_DELOAD_UNTIL = "deload_until"
         private const val KEY_SNOOZED_UNTIL = "deload_snoozed_until"
     }

@@ -114,7 +114,7 @@ fun ProgressScreen(container: DataContainer, profile: ProfileEntity?, unit: Weig
                 color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                if (consistency.weekStreak > 0) "Racha: ${consistency.weekStreak} ${if (consistency.weekStreak == 1) "semana" else "semanas"} seguidas cumpliendo el mínimo"
+                if (consistency.weekStreak > 0) "Racha: ${consistency.weekStreak} ${if (consistency.weekStreak == 1) "semana seguida" else "semanas seguidas"} cumpliendo el mínimo"
                 else "Cumple el mínimo esta semana para empezar una racha",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -356,7 +356,7 @@ private fun PlateauCard(container: DataContainer, sets: List<LoggedSet>, now: Lo
         Card {
             Text("Semana de descarga", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "Hasta el ${dayMonth(deloadUntil!!)}: la mitad de series, un 10 % menos de carga y lejos del fallo. " +
+                "Hasta el ${dayMonth(deloadUntil!!)}: la mitad de series, un 10 % menos de carga y lejos del fallo. " +
                     "Después vuelves a tu rutina normal.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -381,7 +381,7 @@ private fun PlateauCard(container: DataContainer, sets: List<LoggedSet>, now: Lo
             TextButton(onClick = { container.training.snooze() }) { Text("Ahora no", color = GymTheme.extended.textTertiary) }
         } else {
             Text(
-                "Prueba a bajar la carga un 10 % y volver a subir, o cambia el ejercicio por una variante desde el editor de la rutina.",
+                "Prueba a bajar la carga un 10 % y volver a subir, o cambia el ejercicio por una variante desde el editor de la rutina.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Source(EvidenceCatalog.DELOAD_4_8)

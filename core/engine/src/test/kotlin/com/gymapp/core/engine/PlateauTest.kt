@@ -78,6 +78,7 @@ class PlateauTest {
         val plan = PlannedSets(sets = 3, repMin = 8, repMax = 12, targetRir = 2, restSeconds = 90)
         assertEquals(PlannedSets(2, 8, 12, 4, 90), Deload.plan(plan))
         assertEquals(1, Deload.plan(plan.copy(sets = 1)).sets)
+        assertEquals(4, Deload.plan(plan.copy(targetRir = 3)).targetRir) // la sesión ofrece RIR 0–4
         val s = Deload.suggestion(bench, plan, listOf(PreviousSet(100.0, 10, 2), PreviousSet(100.0, 9, 1)))
         assertEquals(2, s.sets.size)
         assertEquals(90.0, s.sets.first().weightKg)
