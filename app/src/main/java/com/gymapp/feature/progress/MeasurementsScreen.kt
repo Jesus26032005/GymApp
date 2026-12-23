@@ -1,5 +1,6 @@
 package com.gymapp.feature.progress
 
+import com.gymapp.core.designsystem.component.GymChipKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,11 +88,11 @@ fun MeasurementsScreen(container: DataContainer, unit: WeightUnit, signedIn: Boo
         val available = Metric.entries.filter { m -> rows.any { m.get(it) != null } }
         if (available.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-                available.take(4).forEach { m -> GymChip(m.label, m == metric, { metric = m }) }
+                available.take(4).forEach { m -> GymChip(m.label, m == metric, { metric = m }, kind = GymChipKind.Radio) }
             }
             if (available.size > 4) {
                 Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-                    available.drop(4).forEach { m -> GymChip(m.label, m == metric, { metric = m }) }
+                    available.drop(4).forEach { m -> GymChip(m.label, m == metric, { metric = m }, kind = GymChipKind.Radio) }
                 }
             }
             Card {

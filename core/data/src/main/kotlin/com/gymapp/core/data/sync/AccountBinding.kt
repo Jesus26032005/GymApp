@@ -17,7 +17,13 @@ import kotlinx.coroutines.withContext
  * - Cerrar sesión: se borran los datos locales y la vinculación.
  * - Modo "solo en este móvil": el usuario prefirió no crear cuenta.
  */
-class AccountBinding(context: Context, private val db: GymDatabase, private val outbox: RoomOutboxStore) {
+class AccountBinding(
+    context: Context,
+    private val db: GymDatabase,
+    private val outbox: RoomOutboxStore,
+    /** Otros estados locales que se borran con los datos (p. ej. la descarga en curso). */
+    private val onWipe: () -> Unit = {},
+) {
     private val prefs = context.applicationContext.getSharedPreferences("gymapp_account", Context.MODE_PRIVATE)
 
     private val _localOnly = MutableStateFlow(prefs.getBoolean(KEY_LOCAL_ONLY, false))
@@ -89,6 +95,7 @@ class AccountBinding(context: Context, private val db: GymDatabase, private val 
         _localOnly.value = false
         _syncedOnce.value = false
         _syncMeasurements.value = false
+        onWipe()
     }
 
     companion object {

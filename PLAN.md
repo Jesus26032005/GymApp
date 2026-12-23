@@ -847,7 +847,11 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
 - [x] 4. **Entreno en vivo**: registro en un toque, sugerencia de progresión, descanso, dictado por voz
 - [x] 5. **Progreso**: 1RM estimado, series por músculo frente a la zona objetivo, récords
 - [x] 6. **Ejercicio / "¿Por qué?"**: detalle del ejercicio y hoja de evidencia con niveles
-- [ ] Revisión de accesibilidad: contraste AA y objetivos táctiles ≥ 48 dp
+- [x] Revisión de accesibilidad: contraste AA y objetivos táctiles ≥ 48 dp (23-12-2026)
+  - `Text3` pasa de `#6B7280` (3,3–4,0:1, no llegaba a AA) a `#818A9B` (≥ 4,5:1 en las tres superficies). Nuevo `BorderStrong` `#636D82` para el borde de los campos de texto (≥ 3:1). `ContrastTest` comprueba todos los pares en cada compilación
+  - Botones «−»/«+» de peso y repeticiones de 56 dp, con nombre hablado («Subir peso»)
+  - Los chips se anuncian según lo que son: casilla (varios), botón de opción (uno del grupo) o botón (acciones como «Editar» o «Saltar»). Los símbolos tienen descripción («Quitar Sentadilla goblet»)
+  - Pendiente: actualizar `Text3` y `BorderStrong` en las variables de Figma
 - [ ] Traspaso a Compose: tokens de color y tipografía → `core:designsystem`
 
 ### Fase 0: preparación (1–2 semanas)
@@ -927,7 +931,11 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
 - [ ] **Beta cerrada** (cuenta de distribución limitada, ≤ 20 testers)
 
 ### Fase 2: diferenciación + grupos (9–11 semanas)
-- [ ] Progresión automática y detección de estancamiento
+- [x] Progresión automática y detección de estancamiento (23-12-2026)
+  - La doble progresión ya existía (Fase 1). Nuevo `PlateauDetector`: 3 sesiones seguidas sin mejorar la mejor serie (Epley, sin tope de repeticiones; las mejoras < 1 % no cuentan) = estancado; 2 sesiones un 5 % por debajo del mejor valor = retroceso. Solo cuentan las últimas 8 semanas
+  - Un ejercicio estancado: aviso en la sesión en vivo (bajar un 10 % o cambiar de variante). Dos o más, y al menos un tercio de los ejercicios con datos: «Empezar una semana de descarga» en Progreso
+  - Descarga de 7 días: la mitad de series, −10 % de carga redondeado al incremento del equipo y RIR + 2. Se guarda solo en el móvil y se borra con los datos. «Ahora no» pospone el aviso 14 días, y tras una descarga no vuelve a salir en 21
+  - Regla `DELOAD_4_8` (evidencia baja) con fuentes reales: Bell et al. 2023 (consenso Delphi) y Coleman et al. 2024 (ensayo aleatorizado: una semana de descarga no cambia la hipertrofia y frena un poco la fuerza de piernas)
 - [ ] Health Connect + Readiness Score
 - [ ] Mapa de calor muscular
 - [ ] Registro por voz, widgets

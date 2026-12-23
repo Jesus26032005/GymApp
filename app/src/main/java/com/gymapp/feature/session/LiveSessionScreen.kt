@@ -1,5 +1,15 @@
 package com.gymapp.feature.session
 
+import com.gymapp.core.engine.session.PlateauDetector
+import com.gymapp.core.engine.session.Deload
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.selection.selectableGroup
+import com.gymapp.core.designsystem.component.GymChipKind
+import com.gymapp.core.designsystem.component.GymStepButton
 import com.gymapp.feature.common.WhyButton
 import android.Manifest
 import android.content.pm.PackageManager
@@ -66,7 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-private data class Coaching(val suggestion: ExerciseSuggestion, val previous: List<PreviousSet>)
+/** [plan]: lo que toca hoy (en una descarga, menos series y más RIR que en la rutina). */
+private data class Coaching(val suggestion: ExerciseSuggestion, val previous: List<PreviousSet>, val plan: PlannedSets, val deload: Boolean)
 
 private data class Summary(val minutes: Int, val sets: Int, val volumeKg: Double, val records: List<PersonalRecord> = emptyList())
 
@@ -92,14 +103,27 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
     var confirmFinish by remember { mutableStateOf(false) }
     var summary by remember { mutableStateOf<Summary?>(null) }
 
-    // Autocompletado: se calcula una vez por día de rutina (la sesión anterior no cambia durante esta)
-    LaunchedEffect(day?.exercises?.map { it.row.id }) {
+    val deloadUntil by container.training.deloadUntil.collectAsState()
+    val deload = (deloadUntil ?: 0L) > now
+
+    // Autocompletado: se calcula una vez por día de rutina (la sesión anterior no cambia durante esta).
+    // En descarga: menos series y carga; si un ejercicio lleva 3 sesiones sin mejorar, se avisa.
+    LaunchedEffect(day?.exercises?.map { it.row.id }, deload) {
         val d = day ?: return@LaunchedEffect
+        val history = container.workouts.loggedSets()
         coaching = d.exercises.mapNotNull { item ->
             val exercise = item.exercise ?: return@mapNotNull null
             val previous = container.workouts.lastSessionSets(item.row.exerciseId, workoutId)
                 .map { PreviousSet(it.weightKg, it.reps, it.rir) }
-            item.row.id to Coaching(SessionCoach.suggest(exercise, item.row.toPlan(), previous), previous)
+            val plan = item.row.toPlan()
+            val coached = if (deload) {
+                Coaching(Deload.suggestion(exercise, plan, previous), previous, Deload.plan(plan), deload = true)
+            } else {
+                val s = SessionCoach.suggest(exercise, plan, previous)
+                val plateau = PlateauDetector.hint(PlateauDetector.trend(exercise, history, System.currentTimeMillis()))
+                Coaching(if (s.hint == null && plateau != null) s.copy(hint = plateau) else s, previous, plan, deload = false)
+            }
+            item.row.id to coached
         }.toMap()
     }
 
@@ -161,6 +185,22 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
             TextButton(onClick = onClose) { Text("Minimizar", color = GymTheme.extended.evidence) }
         }
 
+        if (deload) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(GymTheme.extended.evidence.copy(alpha = 0.12f), MaterialTheme.shapes.medium)
+                    .padding(horizontal = GymSpacing.md, vertical = GymSpacing.sm),
+            ) {
+                Text(
+                    "Semana de descarga: menos series y menos carga para recuperarte.",
+                    style = MaterialTheme.typography.bodySmall, color = GymTheme.extended.evidence, modifier = Modifier.weight(1f),
+                )
+                WhyButton(listOf(EvidenceCatalog.DELOAD_4_8), about = "Semana de descarga")
+            }
+        }
+
         restEndsAt?.let { end ->
             RestBanner(
                 remainingSeconds = ((end - now + 999) / 1_000).coerceAtLeast(0),
@@ -182,7 +222,8 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
                 unit = unit,
                 onLog = { weightKg, reps, rir ->
                     scope.launch { container.workouts.logSet(workoutId, item.row.exerciseId, weightKg, reps, rir) }
-                    val next = if (done.size + 1 < item.row.sets) "${item.exercise?.nameEs ?: "Serie"}: serie ${done.size + 2}" else "Siguiente ejercicio"
+                    val planned = coaching[item.row.id]?.plan?.sets ?: item.row.sets
+                    val next = if (done.size + 1 < planned) "${item.exercise?.nameEs ?: "Serie"}: serie ${done.size + 2}" else "Siguiente ejercicio"
                     startRest(item.row.restSeconds ?: 90, next)
                 },
                 onUndo = { id -> scope.launch { container.workouts.deleteSet(id) } },
@@ -255,8 +296,8 @@ private fun RestBanner(remainingSeconds: Long, label: String, onAdd: () -> Unit,
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
             WhyButton(listOf(EvidenceCatalog.REST_60_90), about = "Duración del descanso entre series")
-            GymChip("+15 s", false, onAdd)
-            GymChip("Saltar", false, onSkip)
+            GymChip("+15 s", false, onAdd, kind = GymChipKind.Action, description = "Añadir 15 segundos de descanso")
+            GymChip("Saltar", false, onSkip, kind = GymChipKind.Action, description = "Saltar el descanso")
         }
         val context = LocalContext.current
         // Se vuelve a comprobar al volver de Ajustes (la pantalla se recompone con cada segundo del contador)
@@ -282,7 +323,9 @@ private fun ExerciseCard(
     onLog: (weightKg: Double?, reps: Int, rir: Int?) -> Unit,
     onUndo: (String) -> Unit,
 ) {
-    val plan = item.row
+    val row = item.row
+    // Lo que toca hoy: la rutina o, en una descarga, su versión reducida
+    val plan = coaching?.plan ?: row.toPlan()
     val exercise = item.exercise
     val timed = exercise?.timed == true
     val bodyweight = exercise?.equipment == setOf(Equipment.BODYWEIGHT)
@@ -292,9 +335,9 @@ private fun ExerciseCard(
 
     // La serie siguiente hereda el peso de la anterior de hoy; las repeticiones, de la sugerencia.
     // Se recalcula cuando llega la sugerencia (se carga de Room tras la primera composición).
-    var weightKg by remember(plan.id, index, coaching != null) { mutableStateOf(done.lastOrNull()?.weightKg ?: target?.weightKg) }
-    var reps by remember(plan.id, index, coaching != null) { mutableIntStateOf(done.lastOrNull()?.reps ?: target?.reps ?: plan.repMin) }
-    var rir by remember(plan.id, index, coaching != null) { mutableStateOf(plan.targetRir) }
+    var weightKg by remember(row.id, index, coaching) { mutableStateOf(done.lastOrNull()?.weightKg ?: target?.weightKg) }
+    var reps by remember(row.id, index, coaching) { mutableIntStateOf(done.lastOrNull()?.reps ?: target?.reps ?: plan.repMin) }
+    var rir by remember(row.id, index, coaching) { mutableStateOf(plan.targetRir) }
 
     Column(
         modifier = Modifier
@@ -305,10 +348,10 @@ private fun ExerciseCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(exercise?.nameEs ?: "Ejercicio", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            WhyButton(plan.ruleCodes + listOfNotNull(coaching?.suggestion?.hint?.ruleCode), about = "Series, repeticiones, RIR y descanso de ${exercise?.nameEs ?: "este ejercicio"}")
+            WhyButton(row.ruleCodes + listOfNotNull(coaching?.suggestion?.hint?.ruleCode), about = "Series, repeticiones, RIR y descanso de ${exercise?.nameEs ?: "este ejercicio"}")
         }
         Text(
-            "${plan.sets} × ${plan.repMin}–${plan.repMax} $repUnit" + (plan.targetRir?.let { " · RIR $it" } ?: "") + " · descanso ${plan.restSeconds ?: 90} s",
+            "${plan.sets} × ${plan.repMin}–${plan.repMax} $repUnit" + (plan.targetRir?.let { " · RIR $it" } ?: "") + " · descanso ${plan.restSeconds} s" + if (coaching?.deload == true) " · descarga" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         coaching?.previous?.takeIf { it.isNotEmpty() }?.let { prev ->
@@ -339,6 +382,7 @@ private fun ExerciseCard(
         if (!bodyweight || weightKg != null) {
             Stepper(
                 label = unit.label,
+                spokenName = "peso",
                 value = weightKg?.let { formatNumber(unit.fromKg(it)) } ?: "—",
                 onMinus = { weightKg = weightKg?.let { unit.toKg((unit.fromKg(it) - unit.step).coerceAtLeast(0.0)) } },
                 onPlus = { weightKg = unit.toKg((weightKg?.let(unit::fromKg) ?: 0.0) + unit.step) },
@@ -346,13 +390,18 @@ private fun ExerciseCard(
         }
         Stepper(
             label = repUnit,
+            spokenName = if (timed) "segundos" else "repeticiones",
             value = reps.toString(),
             onMinus = { reps = (reps - if (timed) 5 else 1).coerceAtLeast(0) },
             onPlus = { reps += if (timed) 5 else 1 },
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GymSpacing.xs)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GymSpacing.xs),
+            modifier = Modifier.selectableGroup().semantics { contentDescription = "Repeticiones en reserva (RIR)" },
+        ) {
             Text("RIR", style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary, modifier = Modifier.width(36.dp))
-            (0..4).forEach { v -> GymChip("$v", rir == v, { rir = if (rir == v) null else v }) }
+            (0..4).forEach { v -> GymChip("$v", rir == v, { rir = if (rir == v) null else v }, kind = GymChipKind.Radio, description = "RIR $v") }
         }
         GymButton(
             text = if (index < plan.sets) "✓ Serie ${index + 1} de ${plan.sets}" else "✓ Serie extra",
@@ -364,12 +413,17 @@ private fun ExerciseCard(
 }
 
 @Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun Stepper(label: String, spokenName: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-        GymChip("−", false, onMinus)
-        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(88.dp), textAlign = TextAlign.Center)
-        GymChip("+", false, onPlus)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary)
+        GymStepButton("−", "Bajar $spokenName", onMinus)
+        Text(
+            value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
+            modifier = Modifier
+                .width(88.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "$value $label" },
+        )
+        GymStepButton("+", "Subir $spokenName", onPlus)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

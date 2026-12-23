@@ -1,5 +1,6 @@
 package com.gymapp.core.data
 
+import com.gymapp.core.data.training.TrainingCycle
 import io.github.jan.supabase.functions.Functions
 import com.gymapp.core.data.release.JsonManifestReleaseSource
 import com.gymapp.core.data.release.SupabaseReleaseSource
@@ -66,7 +67,10 @@ class DataContainer(context: Context) {
         }
 
     // Antes de syncTables: la tabla de medidas consulta si su sincronización está activada
-    val account = AccountBinding(appContext, database, outbox)
+    /** Semana de descarga en curso (solo local). */
+    val training = TrainingCycle(appContext)
+
+    val account = AccountBinding(appContext, database, outbox, onWipe = training::clear)
 
     private val syncTables: List<SyncTable> = run {
         val m = database.measurementDao()

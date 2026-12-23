@@ -12,10 +12,14 @@ object GymTokens {
     val Bg = Color(0xFF0E0F12)
     val Surface = Color(0xFF17191E)
     val Surface2 = Color(0xFF20232A)
+    /** Separadores y bordes decorativos (no necesitan contraste). */
     val Border = Color(0xFF2A2E37)
+    /** Borde de controles: campos de texto (≥ 3:1 sobre cualquier superficie, WCAG 1.4.11). */
+    val BorderStrong = Color(0xFF636D82)
     val Text = Color(0xFFF4F5F7)
     val Text2 = Color(0xFFA0A6B1)
-    val Text3 = Color(0xFF6B7280)
+    /** Texto terciario: ≥ 4,5:1 también sobre Surface2 (antes 6B7280, que no llegaba a AA). */
+    val Text3 = Color(0xFF818A9B)
     val Primary = Color(0xFFC6F432)
     val OnPrimary = Color(0xFF0E0F12)
     val Coral = Color(0xFFFF6B4A)

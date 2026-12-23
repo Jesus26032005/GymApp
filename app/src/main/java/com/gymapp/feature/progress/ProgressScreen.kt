@@ -1,5 +1,9 @@
 package com.gymapp.feature.progress
 
+import com.gymapp.core.designsystem.component.GymButton
+import com.gymapp.core.engine.session.TrendStatus
+import com.gymapp.core.engine.session.PlateauDetector
+import com.gymapp.core.designsystem.component.GymChipKind
 import com.gymapp.feature.common.WhyButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -117,6 +121,8 @@ fun ProgressScreen(container: DataContainer, profile: ProfileEntity?, unit: Weig
             Source(EvidenceCatalog.HEALTH_MIN_2D)
         }
 
+        PlateauCard(container, sets, now)
+
         // Volumen semanal por músculo
         var weeksAgo by rememberSaveable { mutableStateOf(0) }
         val weekStart = TrainingStats.weekStart(now, zone) - weeksAgo * WEEK_MS
@@ -124,8 +130,8 @@ fun ProgressScreen(container: DataContainer, profile: ProfileEntity?, unit: Weig
         Card {
             Text("Volumen semanal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-                GymChip("Esta semana", weeksAgo == 0, { weeksAgo = 0 })
-                GymChip("Anterior", weeksAgo == 1, { weeksAgo = 1 })
+                GymChip("Esta semana", weeksAgo == 0, { weeksAgo = 0 }, kind = GymChipKind.Radio)
+                GymChip("Anterior", weeksAgo == 1, { weeksAgo = 1 }, kind = GymChipKind.Radio, description = "Semana anterior")
             }
             MuscleGroup.entries.filter { it.major }.forEach { m ->
                 VolumeBar(m.nameEs, volume.getValue(m), target?.targetSets?.toDouble(), target?.minimumSets?.toDouble())
@@ -166,8 +172,8 @@ fun ProgressScreen(container: DataContainer, profile: ProfileEntity?, unit: Weig
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-            GymChip("Medidas corporales", false, { page = "measurements" })
-            GymChip("Exportar / importar", false, { page = "data" })
+            GymChip("Medidas corporales", false, { page = "measurements" }, kind = GymChipKind.Action)
+            GymChip("Exportar / importar", false, { page = "data" }, kind = GymChipKind.Action)
         }
 
         // Historial
@@ -335,6 +341,57 @@ internal fun LineChart(values: List<Double>, metric: String) {
         }
     }
 }
+
+/** Estancamientos y semana de descarga (PLAN.md §3.3, DELOAD_4_8). Sin nada que decir, no ocupa sitio. */
+@Composable
+private fun PlateauCard(container: DataContainer, sets: List<LoggedSet>, now: Long) {
+    val deloadUntil by container.training.deloadUntil.collectAsState()
+    val snoozedUntil by container.training.snoozedUntil.collectAsState()
+    val trends = remember(sets) { PlateauDetector.trends(sets, now) }
+    val stuck = trends.filter { it.status == TrendStatus.STALLED || it.status == TrendStatus.REGRESSING }
+    val advice = remember(trends) { PlateauDetector.deloadAdvice(trends) }
+    val deloading = (deloadUntil ?: 0L) > now
+
+    if (deloading) {
+        Card {
+            Text("Semana de descarga", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "Hasta el ${dayMonth(deloadUntil!!)}: la mitad de series, un 10 % menos de carga y lejos del fallo. " +
+                    "Después vuelves a tu rutina normal.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Source(EvidenceCatalog.DELOAD_4_8)
+            TextButton(onClick = { container.training.endDeload() }) { Text("Terminar la descarga ya", color = GymTheme.extended.evidence) }
+        }
+        return
+    }
+    if (stuck.isEmpty()) return
+    Card {
+        Text("Estancamientos", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        stuck.forEach { t ->
+            Text(
+                "${t.exercise.nameEs}: " + if (t.status == TrendStatus.REGRESSING) "rindes menos que antes" else "${t.sessionsWithoutProgress} sesiones sin mejorar",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        if (advice != null && snoozedUntil <= now) {
+            Text(advice.textEs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Source(advice.ruleCode)
+            GymButton("Empezar una semana de descarga", onClick = { container.training.startDeload() }, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { container.training.snooze() }) { Text("Ahora no", color = GymTheme.extended.textTertiary) }
+        } else {
+            Text(
+                "Prueba a bajar la carga un 10 % y volver a subir, o cambia el ejercicio por una variante desde el editor de la rutina.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Source(EvidenceCatalog.DELOAD_4_8)
+        }
+    }
+}
+
+private fun dayMonth(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+        .format(DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es")))
 
 @Composable
 private fun Source(ruleCode: String) {

@@ -1,5 +1,7 @@
 package com.gymapp.feature.routine
 
+import com.gymapp.core.designsystem.component.GymStepButton
+import com.gymapp.core.designsystem.component.GymChipKind
 import com.gymapp.feature.common.WhyButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -141,11 +143,11 @@ fun RoutineEditorScreen(container: DataContainer, request: RoutineRequest?, onBa
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.xs)) {
-                            GymChip("Editar", false, { editing = item })
-                            if (item.exercise != null) GymChip("Cambiar", false, { swapping = item })
-                            if (i > 0) GymChip("↑", false, { scope.launch { container.routines.moveExercise(r.id, -1) } })
-                            if (i < d.exercises.lastIndex) GymChip("↓", false, { scope.launch { container.routines.moveExercise(r.id, +1) } })
-                            GymChip("✕", false, { scope.launch { container.routines.removeExercise(r.id) } })
+                            GymChip("Editar", false, { editing = item }, kind = GymChipKind.Action)
+                            if (item.exercise != null) GymChip("Cambiar", false, { swapping = item }, kind = GymChipKind.Action)
+                            if (i > 0) GymChip("↑", false, { scope.launch { container.routines.moveExercise(r.id, -1) } }, kind = GymChipKind.Action, description = "Subir ${item.exercise?.nameEs ?: "ejercicio"}")
+                            if (i < d.exercises.lastIndex) GymChip("↓", false, { scope.launch { container.routines.moveExercise(r.id, +1) } }, kind = GymChipKind.Action, description = "Bajar ${item.exercise?.nameEs ?: "ejercicio"}")
+                            GymChip("✕", false, { scope.launch { container.routines.removeExercise(r.id) } }, kind = GymChipKind.Action, description = "Quitar ${item.exercise?.nameEs ?: "ejercicio"}")
                         }
                     }
                 }
@@ -256,7 +258,7 @@ private fun PrescriptionDialog(item: SavedRoutineExercise, onSave: (RoutineExerc
                 Stepper("Descanso", "$rest s", { rest = (rest - 15).coerceAtLeast(30) }, { rest = (rest + 15).coerceAtMost(600) })
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GymSpacing.xs)) {
                     Text("RIR", style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary, modifier = Modifier.width(72.dp))
-                    (0..4).forEach { v -> GymChip("$v", rir == v, { rir = v }) }
+                    (0..4).forEach { v -> GymChip("$v", rir == v, { rir = v }, kind = GymChipKind.Radio, description = "RIR $v") }
                 }
                 if (rest < Prescriptions.MIN_REST_SECONDS) {
                     Text("Con menos de 60 s de descanso se pierde algo de hipertrofia.", style = MaterialTheme.typography.bodySmall, color = GymTheme.extended.warning)
@@ -277,9 +279,9 @@ private fun PrescriptionDialog(item: SavedRoutineExercise, onSave: (RoutineExerc
 private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary, modifier = Modifier.width(72.dp))
-        GymChip("−", false, onMinus)
+        GymStepButton("−", "Bajar ${label.lowercase()}", onMinus)
         Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
-        GymChip("+", false, onPlus)
+        GymStepButton("+", "Subir ${label.lowercase()}", onPlus)
     }
 }
 

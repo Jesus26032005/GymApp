@@ -1,5 +1,6 @@
 package com.gymapp.feature.common
 
+import com.gymapp.core.designsystem.component.GymChipKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -100,19 +101,19 @@ fun rememberPreferencesState(initial: RoutineRequest?): PreferencesState =
 @Composable
 fun PreferencesForm(state: PreferencesState) {
     Question("Objetivo") {
-        Goal.entries.forEach { GymChip(it.labelEs, it == state.goal, { state.goal = it }) }
+        Goal.entries.forEach { GymChip(it.labelEs, it == state.goal, { state.goal = it }, kind = GymChipKind.Radio) }
     }
     Question("Experiencia") {
-        Experience.entries.forEach { GymChip(it.labelEs, it == state.experience, { state.experience = it }) }
+        Experience.entries.forEach { GymChip(it.labelEs, it == state.experience, { state.experience = it }, kind = GymChipKind.Radio) }
     }
     Question("Días por semana") {
-        (SplitSelector.MIN_DAYS..SplitSelector.MAX_DAYS).forEach { d -> GymChip("$d", d == state.days, { state.days = d }) }
+        (SplitSelector.MIN_DAYS..SplitSelector.MAX_DAYS).forEach { d -> GymChip("$d", d == state.days, { state.days = d }, kind = GymChipKind.Radio, description = "$d días") }
     }
     Question("Minutos por sesión") {
-        MINUTE_OPTIONS.forEach { m -> GymChip("$m", m == state.minutes, { state.minutes = m }) }
+        MINUTE_OPTIONS.forEach { m -> GymChip("$m", m == state.minutes, { state.minutes = m }, kind = GymChipKind.Radio, description = "$m minutos") }
     }
     Question("Equipamiento") {
-        EquipmentPreset.entries.forEach { GymChip(it.labelEs, it == state.preset, { state.preset = it }) }
+        EquipmentPreset.entries.forEach { GymChip(it.labelEs, it == state.preset, { state.preset = it }, kind = GymChipKind.Radio) }
     }
     Question("Lesiones o molestias") {
         BodyArea.entries.forEach { area ->

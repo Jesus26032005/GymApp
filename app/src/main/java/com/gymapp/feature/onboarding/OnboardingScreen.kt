@@ -1,5 +1,6 @@
 package com.gymapp.feature.onboarding
 
+import com.gymapp.core.designsystem.component.GymChipKind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.gymapp.feature.common.WhyButton
@@ -141,8 +142,8 @@ fun OnboardingScreen(
                         Text(q.textEs, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.sm)) {
-                        GymChip("No", answers[q.id] == false, { answers = answers + (q.id to false) })
-                        GymChip("Sí", answers[q.id] == true, { answers = answers + (q.id to true) })
+                        GymChip("No", answers[q.id] == false, { answers = answers + (q.id to false) }, kind = GymChipKind.Radio)
+                        GymChip("Sí", answers[q.id] == true, { answers = answers + (q.id to true) }, kind = GymChipKind.Radio)
                     }
                 }
                 GymButton(
@@ -207,8 +208,8 @@ fun OnboardingScreen(
                 Title("Tu objetivo", "Con esto se genera tu primera rutina. Podrás cambiarlo cuando quieras.")
                 PreferencesForm(prefs)
                 Question("Unidades") {
-                    GymChip("kg", unitSystem == "metric", { unitSystem = "metric" })
-                    GymChip("lb", unitSystem == "imperial", { unitSystem = "imperial" })
+                    GymChip("kg", unitSystem == "metric", { unitSystem = "metric" }, kind = GymChipKind.Radio, description = "Kilos")
+                    GymChip("lb", unitSystem == "imperial", { unitSystem = "imperial" }, kind = GymChipKind.Radio, description = "Libras")
                 }
                 GymButton(
                     if (busy) "Generando…" else "Crear mi rutina",

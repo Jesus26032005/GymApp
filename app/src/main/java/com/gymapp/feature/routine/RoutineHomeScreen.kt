@@ -1,5 +1,6 @@
 package com.gymapp.feature.routine
 
+import com.gymapp.core.designsystem.component.GymChipKind
 import com.gymapp.feature.about.AboutScreen
 import com.gymapp.feature.update.VersionRow
 import com.gymapp.feature.common.SourcesScreen
@@ -165,7 +166,7 @@ private fun RoutineHome(container: DataContainer, header: @Composable () -> Unit
                     OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true, label = { Text("Nombre") })
                     Text("Días", style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary)
                     Row(horizontalArrangement = Arrangement.spacedBy(GymSpacing.xs)) {
-                        (1..SplitSelector.MAX_DAYS).forEach { d -> GymChip("$d", d == days, { days = d }) }
+                        (1..SplitSelector.MAX_DAYS).forEach { d -> GymChip("$d", d == days, { days = d }, kind = GymChipKind.Radio, description = "$d días") }
                     }
                     if (days < 2) {
                         Text(

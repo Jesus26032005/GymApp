@@ -1,5 +1,6 @@
 package com.gymapp.feature.library
 
+import com.gymapp.core.designsystem.component.GymChipKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,8 +79,8 @@ fun ExerciseLibraryScreen(
                     label = { Text("Buscar por nombre, músculo o equipo") }, modifier = Modifier.fillMaxWidth(),
                 )
                 ChipRow {
-                    GymChip("Todos", muscle == null, { muscle = null })
-                    MuscleGroup.entries.forEach { m -> GymChip(m.nameEs, muscle == m, { muscle = if (muscle == m) null else m }) }
+                    GymChip("Todos", muscle == null, { muscle = null }, kind = GymChipKind.Radio, description = "Todos los músculos")
+                    MuscleGroup.entries.forEach { m -> GymChip(m.nameEs, muscle == m, { muscle = if (muscle == m) null else m }, kind = GymChipKind.Radio) }
                 }
                 ChipRow {
                     if (equipment != null) GymChip("Solo mi equipo", onlyMine, { onlyMine = !onlyMine })
