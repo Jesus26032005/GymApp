@@ -1,5 +1,6 @@
 package com.gymapp.feature.progress
 
+import com.gymapp.BuildConfig
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import android.content.Context
@@ -80,6 +81,10 @@ fun DataScreen(container: DataContainer, onBack: () -> Unit) {
         uri ?: return@rememberLauncherForActivityResult
         launchTask { writeText(context, uri, container.dataTransfer.exportMeasurements()); "Medidas exportadas" }
     }
+    val exportAll = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        launchTask { writeText(context, uri, container.dataTransfer.exportAll(BuildConfig.VERSION_NAME)); "Todos tus datos exportados" }
+    }
     val importWorkouts = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         launchTask {
@@ -122,6 +127,14 @@ fun DataScreen(container: DataContainer, onBack: () -> Unit) {
             GymButton(
                 "Medidas corporales (CSV)", enabled = !busy, variant = GymButtonVariant.Secondary,
                 onClick = { exportMeasurements.launch("gymapp-medidas-$today.csv") }, modifier = Modifier.fillMaxWidth(),
+            )
+            GymButton(
+                "Todos mis datos (JSON)", enabled = !busy, variant = GymButtonVariant.Secondary,
+                onClick = { exportAll.launch("gymapp-datos-$today.json") }, modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "El JSON incluye perfil, rutinas, entrenos y medidas: una copia completa de lo que guarda la app.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 

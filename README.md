@@ -26,6 +26,8 @@ core/data/            Room, repositorios y sincronización con Supabase (outbox 
 core/designsystem/    Tema Compose + componentes (GymButton, GymChip, EvidenceBadge)
 core/updater/         Actualizador de la distribución propia: descarga, verifica e instala el APK
 supabase/migrations/  Esquema y políticas RLS
+supabase/functions/   Edge Functions (delete-account: borrar la cuenta y sus archivos)
+docs/legal/           Política de privacidad y términos (la app los empaqueta; también para GitHub Pages)
 supabase/seed.sql     Músculos, equipo, reglas de evidencia, logros
 supabase/seed_base_exercises.sql  Catálogo base de la app (generado)
 tools/wger_import/    Genera supabase/seed_exercises.sql desde wger.de
@@ -74,6 +76,19 @@ supabase.anonKey=TU_ANON_KEY
 ```
 
 Sin estas líneas la app funciona solo en local. La sincronización empieza cuando hay una sesión iniciada.
+
+### Borrar la cuenta (Edge Function)
+
+*Acerca de y privacidad ▸ Borrar mi cuenta* llama a `supabase/functions/delete-account`. La función:
+1. comprueba la sesión de quien llama;
+2. borra sus archivos de Storage;
+3. borra el usuario, y todas sus tablas se borran en cascada.
+
+Despliégala una vez con la CLI:
+```bash
+supabase functions deploy delete-account
+```
+La `service_role` la pone Supabase en el entorno de la función: no hay que configurar nada más. Para probar el borrado de archivos sin servidor: `cd supabase/functions/delete-account && deno test files_test.ts`.
 
 ### Inicio de sesión
 

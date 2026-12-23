@@ -80,6 +80,9 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // Política de privacidad y términos: un solo original en docs/legal (también para GitHub Pages)
+    sourceSets["main"].assets.srcDir(rootProject.file("docs/legal"))
 }
 
 dependencies {
@@ -96,4 +99,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.junit)
 }

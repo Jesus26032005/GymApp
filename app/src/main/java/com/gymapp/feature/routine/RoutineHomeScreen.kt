@@ -1,5 +1,6 @@
 package com.gymapp.feature.routine
 
+import com.gymapp.feature.about.AboutScreen
 import com.gymapp.feature.update.VersionRow
 import com.gymapp.feature.common.SourcesScreen
 import com.gymapp.feature.common.WhyButton
@@ -46,7 +47,7 @@ import com.gymapp.core.evidence.EvidenceCatalog
 import com.gymapp.feature.library.ExerciseLibraryScreen
 import kotlinx.coroutines.launch
 
-private enum class RoutinePage { HOME, GENERATOR, TEMPLATES, EDITOR, LIBRARY, SOURCES }
+private enum class RoutinePage { HOME, GENERATOR, TEMPLATES, EDITOR, LIBRARY, SOURCES, ABOUT }
 
 /**
  * Pestaña "Rutina": la rutina activa y las formas de tener otra (generarla, partir de una plantilla
@@ -75,6 +76,7 @@ fun RoutineTab(
         RoutinePage.TEMPLATES -> TemplatesScreen(container, request, onBack = home, onCreated = { page = RoutinePage.EDITOR })
         RoutinePage.EDITOR -> RoutineEditorScreen(container, request, onBack = home)
         RoutinePage.SOURCES -> SourcesScreen(onBack = home)
+        RoutinePage.ABOUT -> AboutScreen(container, onBack = home, onOpenSources = { page = RoutinePage.SOURCES })
         RoutinePage.LIBRARY -> ExerciseLibraryScreen(
             equipment = request?.equipment,
             injuries = request?.injuries.orEmpty(),
@@ -148,6 +150,7 @@ private fun RoutineHome(container: DataContainer, header: @Composable () -> Unit
                 }
             }
         }
+        GymButton("Acerca de y privacidad", onClick = { onNavigate(RoutinePage.ABOUT) }, variant = GymButtonVariant.Dark, modifier = Modifier.fillMaxWidth())
         VersionRow()
     }
 

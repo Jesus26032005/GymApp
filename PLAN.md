@@ -918,6 +918,12 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
   - `release.yml`: tag anotado `vX.Y.Z` en `main` → tests → APK release firmado → firma y versión verificadas → GitHub Release con SHA-256 → fila en `app_release`. Versión derivada del tag (`1.2.3` → `10203`)
   - APK release con R8 compilado y probado en emulador: 3,2 MB, firmas v2 y v3
   - **Te toca a ti:** crear la clave (`tools/release/create_keystore.sh`) con su copia de seguridad, crear el repo en GitHub y añadir los secretos (README, «Publicar una versión»)
+- [x] Privacidad y cuenta antes de la beta (§9) (21-12-2026)
+  - Borrar la cuenta: Edge Function `delete-account`. Valida la sesión, exige la confirmación «BORRAR», borra los archivos de Storage y después el usuario, con borrado en cascada. 4 tests en Deno. Sin cuenta: «Borrar los datos de este móvil»
+  - «Todos mis datos (JSON)» en *Progreso ▸ Exportar / importar*: todas las tablas sin `user_id` ni filas borradas, con los nombres de los ejercicios
+  - Política de privacidad y términos en `docs/legal`, empaquetados en la app y legibles sin red. **Borrador: revisa el texto y rellena los `[corchetes]`** (responsable, contacto, región de Supabase, fecha)
+  - Pantalla «Acerca de y privacidad» en Rutina: versión, aviso de salud, documentos, borrado y créditos
+  - Pendiente: crédito de wger (CC BY-SA) cuando su catálogo entre en la app; hoy solo se usa el catálogo propio
 - [ ] **Beta cerrada** (cuenta de distribución limitada, ≤ 20 testers)
 
 ### Fase 2: diferenciación + grupos (9–11 semanas)

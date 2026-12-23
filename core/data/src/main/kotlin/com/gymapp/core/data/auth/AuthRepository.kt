@@ -1,5 +1,9 @@
 package com.gymapp.core.data.auth
 
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import io.ktor.http.isSuccess
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
@@ -108,6 +112,29 @@ class AuthRepository(
         wipeLocalData()
     }
 
+    /**
+     * Borra la cuenta y todo lo guardado en el servidor (Edge Function delete-account) y después
+     * todo lo local. Necesita red: sin ella no se toca nada y se puede reintentar.
+     */
+    suspend fun deleteAccount(): AuthOutcome {
+        val client = supabase ?: return AuthOutcome.Error("No hay servidor configurado")
+        return try {
+            val response = client.functions.invoke(
+                function = DELETE_ACCOUNT_FUNCTION,
+                body = buildJsonObject { put("confirm", DELETE_CONFIRMATION) },
+            )
+            if (!response.status.isSuccess()) {
+                AuthOutcome.Error("El servidor no pudo borrar la cuenta (${response.status.value}). Inténtalo de nuevo.")
+            } else {
+                client.auth.clearSession() // la cuenta ya no existe: no hay sesión que cerrar en el servidor
+                wipeLocalData()
+                AuthOutcome.Success
+            }
+        } catch (e: Exception) {
+            AuthOutcome.Error(AuthErrors.messageFor(e))
+        }
+    }
+
     private fun client(): SupabaseClient = checkNotNull(supabase) { "Supabase no está configurado" }
 
     private inline fun attempt(block: () -> AuthOutcome): AuthOutcome = try {
@@ -165,3 +192,7 @@ object Nonce {
     fun sha256Hex(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 }
+
+/** Texto que la persona escribe para confirmar; la función lo exige para evitar borrados por error. */
+const val DELETE_CONFIRMATION = "BORRAR"
+private const val DELETE_ACCOUNT_FUNCTION = "delete-account"

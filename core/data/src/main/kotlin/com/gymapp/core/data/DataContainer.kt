@@ -1,5 +1,6 @@
 package com.gymapp.core.data
 
+import io.github.jan.supabase.functions.Functions
 import com.gymapp.core.data.release.JsonManifestReleaseSource
 import com.gymapp.core.data.release.SupabaseReleaseSource
 import com.gymapp.core.updater.ReleaseSource
@@ -60,6 +61,7 @@ class DataContainer(context: Context) {
             createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
                 install(Auth)
                 install(Postgrest)
+                install(Functions) // borrar la cuenta (Edge Function delete-account)
             }
         }
 
