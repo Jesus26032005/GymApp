@@ -1,5 +1,12 @@
 package com.gymapp.feature.about
 
+import com.gymapp.feature.health.DebugHealth
+import com.gymapp.core.data.health.HealthAvailability
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.health.connect.client.PermissionController
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +103,8 @@ private fun AboutHome(container: DataContainer, onBack: () -> Unit, onOpenSource
             GymButton("Términos de uso", onClick = { onOpen(AboutPage.TERMS) }, variant = GymButtonVariant.Secondary, modifier = Modifier.fillMaxWidth())
         }
 
+        HealthConnectCard(container)
+
         Card {
             Text("Tus datos", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
@@ -131,6 +140,41 @@ private fun AboutHome(container: DataContainer, onBack: () -> Unit, onOpenSource
             hasAccount = signedIn != null,
             onDismiss = { deleting = false },
         )
+    }
+}
+
+/** Conectar o desconectar Health Connect (solo si el móvil lo tiene). */
+@Composable
+private fun HealthConnectCard(container: DataContainer) {
+    val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }
+    var connected by remember { mutableStateOf<Boolean?>(null) }
+    val available = remember { container.health.availability() == HealthAvailability.AVAILABLE }
+    LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
+    LaunchedEffect(tick) { connected = if (available) container.health.granted().isNotEmpty() else null }
+    val connect = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { tick++ }
+    val isConnected = connected ?: return
+
+    Card {
+        Text("Health Connect", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            if (isConnected) {
+                "Conectado: GymApp lee tu sueño, tu VFC y tu pulso en reposo para la recuperación del día. No guarda esos datos, solo la puntuación de cada entreno."
+            } else {
+                "Sin conectar. Si lo conectas, GymApp ajusta el número de series a cómo has dormido y te has recuperado."
+            },
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (isConnected) {
+            TextButton(onClick = { scope.launch { container.health.disconnect(); tick++ } }) {
+                Text("Desconectar Health Connect", color = MaterialTheme.colorScheme.error)
+            }
+        } else {
+            GymButton(
+                "Conectar Health Connect", variant = GymButtonVariant.Secondary, modifier = Modifier.fillMaxWidth(),
+                onClick = { container.health.connectRequested(); connect.launch(container.health.readPermissions + DebugHealth.writePermissions) },
+            )
+        }
     }
 }
 

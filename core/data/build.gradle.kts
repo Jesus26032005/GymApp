@@ -51,6 +51,7 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:engine")) // la API pública expone GeneratedRoutine
     api(project(":core:updater")) // expone ReleaseSource
+    api(libs.androidx.health.connect) // la app usa el contrato de permisos de Health Connect
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

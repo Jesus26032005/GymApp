@@ -1,5 +1,6 @@
 package com.gymapp.core.data
 
+import com.gymapp.core.data.health.HealthConnectSource
 import com.gymapp.core.data.training.TrainingCycle
 import io.github.jan.supabase.functions.Functions
 import com.gymapp.core.data.release.JsonManifestReleaseSource
@@ -67,6 +68,9 @@ class DataContainer(context: Context) {
         }
 
     // Antes de syncTables: la tabla de medidas consulta si su sincronización está activada
+    /** Sueño, VFC y pulso en reposo de Health Connect para el Readiness Score (solo lectura). */
+    val health = HealthConnectSource(appContext)
+
     /** Semana de descarga en curso (solo local). */
     val training = TrainingCycle(appContext)
 

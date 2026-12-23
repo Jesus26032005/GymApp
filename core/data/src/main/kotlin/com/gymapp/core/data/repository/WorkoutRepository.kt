@@ -28,9 +28,13 @@ class WorkoutRepository(
         const val OPEN_WINDOW_MS = 12 * 60 * 60 * 1000L
     }
 
-    suspend fun start(routineDayId: String?): String {
+    /** [readinessScore]: puntuación de recuperación del día (0–100), si hay Health Connect. */
+    suspend fun start(routineDayId: String?, readinessScore: Int? = null): String {
         val now = clock()
-        val workout = WorkoutEntity(id = UUID.randomUUID().toString(), routineDayId = routineDayId, startedAt = now, updatedAt = now)
+        val workout = WorkoutEntity(
+            id = UUID.randomUUID().toString(), routineDayId = routineDayId, startedAt = now, updatedAt = now,
+            readinessScore = readinessScore?.coerceIn(0, 100),
+        )
         db.withTransaction {
             dao.upsertWorkouts(listOf(workout))
             outbox.enqueue("workout", listOf(workout.id), now)

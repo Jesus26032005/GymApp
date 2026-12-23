@@ -49,11 +49,31 @@ class TrainingCycle(context: Context, private val clock: () -> Long = System::cu
         _snoozedUntil.value = until
     }
 
+    private val _healthPromptHidden = MutableStateFlow(prefs.getBoolean(KEY_HEALTH_PROMPT_HIDDEN, false))
+    /** La persona pulsó «Ahora no» en la invitación a conectar Health Connect. */
+    val healthPromptHidden: StateFlow<Boolean> = _healthPromptHidden.asStateFlow()
+
+    fun hideHealthPrompt() {
+        prefs.edit().putBoolean(KEY_HEALTH_PROMPT_HIDDEN, true).apply()
+        _healthPromptHidden.value = true
+    }
+
+    private val _normalDay = MutableStateFlow(prefs.getString(KEY_NORMAL_DAY, null))
+    /** Día (ISO) en que la persona eligió entrenar normal pese a una recuperación baja. */
+    val normalDay: StateFlow<String?> = _normalDay.asStateFlow()
+
+    fun setNormalDay(date: String?) {
+        prefs.edit().apply { if (date == null) remove(KEY_NORMAL_DAY) else putString(KEY_NORMAL_DAY, date) }.apply()
+        _normalDay.value = date
+    }
+
     /** Borrar los datos del móvil o cerrar sesión. */
     fun clear() {
         prefs.edit().clear().apply()
         _deloadUntil.value = null
         _snoozedUntil.value = 0L
+        _healthPromptHidden.value = false
+        _normalDay.value = null
     }
 
     companion object {
@@ -63,5 +83,7 @@ class TrainingCycle(context: Context, private val clock: () -> Long = System::cu
         private const val UNDO_MS = 60L * 60 * 1000
         private const val KEY_DELOAD_UNTIL = "deload_until"
         private const val KEY_SNOOZED_UNTIL = "deload_snoozed_until"
+        private const val KEY_HEALTH_PROMPT_HIDDEN = "health_prompt_hidden"
+        private const val KEY_NORMAL_DAY = "readiness_normal_day"
     }
 }

@@ -936,7 +936,13 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
   - Un ejercicio estancado: aviso en la sesión en vivo (bajar un 10 % o cambiar de variante). Dos o más, y al menos un tercio de los ejercicios con datos: «Empezar una semana de descarga» en Progreso
   - Descarga de 7 días: la mitad de series, −10 % de carga redondeado al incremento del equipo y RIR + 2. Se guarda solo en el móvil y se borra con los datos. «Ahora no» pospone el aviso 14 días, y tras una descarga no vuelve a salir en 21
   - Regla `DELOAD_4_8` (evidencia baja) con fuentes reales: Bell et al. 2023 (consenso Delphi) y Coleman et al. 2024 (ensayo aleatorizado: una semana de descarga no cambia la hipertrofia y frena un poco la fuerza de piernas)
-- [ ] Health Connect + Readiness Score
+- [x] Health Connect + Readiness Score (23-12-2026)
+  - Opcional y solo lectura (`connect-client` 1.1.0): sueño de anoche, VFC (RMSSD) y pulso en reposo de las últimas 4 semanas. Los datos crudos no se guardan; solo la puntuación del día en `workout.readiness_score`
+  - Puntuación de 0 a 100. Pesos: sueño 50, VFC 30, pulso 20; si falta alguno, se reparte entre los que hay. El sueño puntúa 100 con 7 h o más y 10 con 4 h o menos. La VFC (en logaritmo) y el pulso se comparan con tu media de al menos 7 días
+  - Por debajo de 60 puntos: −20 % de series; por debajo de 40: −30 %. La carga no cambia y siempre se puede «Entrenar normal». En una semana de descarga no se quita más
+  - Reglas nuevas: `READINESS_SLEEP` (moderada; Craven et al. 2022: una mala noche quita ~3 % de fuerza) y `READINESS_HRV` (baja: no hay metaanálisis en fuerza)
+  - Pantalla de motivo para Health Connect (abre la política de privacidad, que ahora tiene una sección de Health Connect con el uso limitado). Conectar y desconectar desde *Acerca de y privacidad*. La versión de depuración trae un botón de datos de prueba
+  - Pendiente: los pasos diarios (PLAN §4) no se usan; la evidencia para ajustar la fuerza con ellos es aún más débil
 - [ ] Mapa de calor muscular
 - [ ] Registro por voz, widgets
 - [ ] Nutrición ligera + escáner

@@ -1,5 +1,7 @@
 package com.gymapp.feature.train
 
+import com.gymapp.feature.health.rememberReadiness
+import com.gymapp.feature.health.ReadinessCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +45,7 @@ fun TrainScreen(container: DataContainer, header: @Composable () -> Unit, onOpen
     val open by remember { container.workouts.observeOpen() }.collectAsState(initial = null)
     val history by remember { container.workouts.observeHistory() }.collectAsState(initial = emptyList())
     var starting by remember { mutableStateOf(false) }
+    val readiness = rememberReadiness(container)
 
     Column(
         modifier = Modifier
@@ -53,6 +56,8 @@ fun TrainScreen(container: DataContainer, header: @Composable () -> Unit, onOpen
     ) {
         header()
         Text("Entrenar", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+
+        if (open == null) ReadinessCard(container, readiness)
 
         open?.let { w ->
             Card {
@@ -89,7 +94,7 @@ fun TrainScreen(container: DataContainer, header: @Composable () -> Unit, onOpen
                         onClick = {
                             starting = true
                             scope.launch {
-                                val id = container.workouts.start(d.day.id)
+                                val id = container.workouts.start(d.day.id, readiness.result?.score)
                                 starting = false
                                 onOpenSession(id)
                             }

@@ -37,6 +37,8 @@ object EvidenceCatalog {
     const val BEGINNER_SIMPLE = "BEGINNER_SIMPLE"
     const val SCREENING_PARQ = "SCREENING_PARQ"
     const val E1RM_ESTIMATE = "E1RM_ESTIMATE"
+    const val READINESS_SLEEP = "READINESS_SLEEP"
+    const val READINESS_HRV = "READINESS_HRV"
 
     val rules: List<EvidenceRule> = listOf(
         EvidenceRule(HEALTH_MIN_2D, "Fuerza al menos 2 días por semana con los grandes grupos musculares.", HIGH, WHO_2020, WHO_URL),
@@ -58,6 +60,8 @@ object EvidenceCatalog {
         EvidenceRule(BEGINNER_SIMPLE, "Lo más importante es pasar de no entrenar a entrenar: programas simples de cuerpo completo.", HIGH, ACSM_2026, ACSM_URL),
         EvidenceRule(SCREENING_PARQ, "Antes de empezar, un cribado tipo PAR-Q+: si hay alguna respuesta positiva, consultar a un profesional de la salud y empezar con intensidad baja.", MODERATE, "PAR-Q+ Collaboration (Warburton et al. 2011); Riebe et al. 2015, ACSM Preparticipation Screening (Med Sci Sports Exerc 47:2473)", "https://eparmedx.com/"),
         EvidenceRule(E1RM_ESTIMATE, "El 1RM estimado con fórmulas como la de Epley es una aproximación útil hasta ~10 repeticiones; con más, pierde precisión.", MODERATE, "Epley 1985; LeSuer et al. 1997, J Strength Cond Res 11(4):211–213"),
+        EvidenceRule(READINESS_SLEEP, "Dormir poco empeora el rendimiento: poco en fuerza máxima (~3 % tras una mala noche) y más en series largas. Los adultos deberían dormir 7 h o más.", MODERATE, "Craven et al. 2022, metaanálisis de 69 estudios (Sports Med, 2022); Watson et al. 2015, consenso AASM/SRS", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/"),
+        EvidenceRule(READINESS_HRV, "Una VFC por debajo de tu rango habitual o un pulso en reposo más alto pueden indicar fatiga; usarlos para ajustar el entrenamiento de fuerza tiene evidencia limitada.", LOW, "Revisión narrativa sobre VFC en fuerza y acondicionamiento, 2024", "https://pmc.ncbi.nlm.nih.gov/articles/PMC11204851/"),
     )
 
     private val byCode = rules.associateBy { it.code }

@@ -1,5 +1,6 @@
 package com.gymapp.feature.session
 
+import com.gymapp.core.engine.readiness.Readiness
 import com.gymapp.core.engine.session.PlateauDetector
 import com.gymapp.core.engine.session.Deload
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -105,10 +106,15 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
 
     val deloadUntil by container.training.deloadUntil.collectAsState()
     val deload = (deloadUntil ?: 0L) > now
+    // Recuperación baja según Health Connect: menos series hoy, salvo que la persona eligiera entrenar normal.
+    // En una descarga no se quita más.
+    val normalDay by container.training.normalDay.collectAsState()
+    val readiness = workout?.readinessScore
+    val readinessCut = if (readiness == null || deload || normalDay == workout?.let { day(it.startedAt) }) 0.0 else Readiness.reductionFor(readiness)
 
     // Autocompletado: se calcula una vez por día de rutina (la sesión anterior no cambia durante esta).
     // En descarga: menos series y carga; si un ejercicio lleva 3 sesiones sin mejorar, se avisa.
-    LaunchedEffect(day?.exercises?.map { it.row.id }, deload) {
+    LaunchedEffect(day?.exercises?.map { it.row.id }, deload, readinessCut) {
         val d = day ?: return@LaunchedEffect
         val history = container.workouts.loggedSets()
         coaching = d.exercises.mapNotNull { item ->
@@ -119,9 +125,10 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
             val coached = if (deload) {
                 Coaching(Deload.suggestion(exercise, plan, previous), previous, Deload.plan(plan), deload = true)
             } else {
-                val s = SessionCoach.suggest(exercise, plan, previous)
+                val today = plan.copy(sets = Readiness.sets(plan.sets, readinessCut))
+                val s = SessionCoach.suggest(exercise, today, previous).let { it.copy(sets = it.sets.take(today.sets)) }
                 val plateau = PlateauDetector.hint(PlateauDetector.trend(exercise, history, System.currentTimeMillis()))
-                Coaching(if (s.hint == null && plateau != null) s.copy(hint = plateau) else s, previous, plan, deload = false)
+                Coaching(if (s.hint == null && plateau != null) s.copy(hint = plateau) else s, previous, today, deload = false)
             }
             item.row.id to coached
         }.toMap()
@@ -198,6 +205,24 @@ fun LiveSessionScreen(container: DataContainer, workoutId: String, unit: WeightU
                     style = MaterialTheme.typography.bodySmall, color = GymTheme.extended.evidence, modifier = Modifier.weight(1f),
                 )
                 WhyButton(listOf(EvidenceCatalog.DELOAD_4_8), about = "Semana de descarga")
+            }
+        }
+
+        if (readinessCut > 0) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(GymTheme.extended.warning.copy(alpha = 0.12f), MaterialTheme.shapes.medium)
+                    .padding(horizontal = GymSpacing.md, vertical = GymSpacing.sm),
+            ) {
+                Text(
+                    "Recuperación $readiness/100: hoy un ${(readinessCut * 100).toInt()}\u00a0% menos de series, con la misma carga.",
+                    style = MaterialTheme.typography.bodySmall, color = GymTheme.extended.warning, modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { workout?.let { container.training.setNormalDay(day(it.startedAt)) } }) {
+                    Text("Entrenar normal", color = GymTheme.extended.evidence)
+                }
             }
         }
 
@@ -426,6 +451,10 @@ private fun Stepper(label: String, spokenName: String, value: String, onMinus: (
         Text(label, style = MaterialTheme.typography.labelMedium, color = GymTheme.extended.textTertiary, modifier = Modifier.clearAndSetSemantics { })
     }
 }
+
+/** Día local (ISO) de un instante, para «entrenar normal hoy». */
+private fun day(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
 
 private fun clock(totalSeconds: Long): String {
     val h = totalSeconds / 3600
