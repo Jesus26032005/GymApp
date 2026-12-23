@@ -35,7 +35,7 @@ object PlateauDetector {
     const val STALL_SESSIONS = 3
     /** Mejoras menores (redondeos, 0,5 kg en 100) no cuentan como progreso. */
     const val MIN_IMPROVEMENT = 0.01
-    /** Dos sesiones seguidas un 5 % por debajo del mejor valor: retroceso. */
+    /** Dos sesiones seguidas un 5 % por debajo del mejor valor: retroceso. */
     const val REGRESSION = 0.05
     /** Solo se mira lo reciente: tras un parón largo, lo esperable es recuperar, no estancarse. */
     const val WINDOW_MS = 8L * 7 * 24 * 60 * 60 * 1000
@@ -91,14 +91,14 @@ object PlateauDetector {
         return DeloadAdvice(
             stuck.map { it.exercise },
             "${stuck.size} ejercicios llevan $STALL_SESSIONS sesiones o más sin mejorar. Suele ser fatiga acumulada: " +
-                "una semana de descarga (la mitad de series y un 10 % menos de carga) ayuda a recuperarte.",
+                "una semana de descarga (la mitad de series y un 10 % menos de carga) ayuda a recuperarte.",
         )
     }
 
     /** Pista para un ejercicio estancado (cuando no toca descarga general). */
     fun hint(trend: ExerciseTrend): ProgressionHint? = when (trend.status) {
         TrendStatus.STALLED -> ProgressionHint(
-            "Llevas ${trend.sessionsWithoutProgress} sesiones sin mejorar aquí. Prueba a bajar la carga un 10 % y volver a subir, " +
+            "Llevas ${trend.sessionsWithoutProgress} sesiones sin mejorar aquí. Prueba a bajar la carga un 10 % y volver a subir, " +
                 "o cámbialo por una variante desde el editor de la rutina.",
             EvidenceCatalog.DELOAD_4_8,
         )
@@ -110,16 +110,18 @@ object PlateauDetector {
     }
 }
 
-/** Semana de descarga: mitad de series (al menos 1), −10 % de carga y 2 repeticiones más en reserva. */
+/** Semana de descarga: mitad de series (al menos 1), −10 % de carga y 2 repeticiones más en reserva. */
 object Deload {
     const val LOAD_FACTOR = 0.9
     const val SET_FACTOR = 0.5
     const val EXTRA_RIR = 2
     const val DAYS = 7
+    const val MAX_RIR = 4
 
     fun plan(plan: PlannedSets): PlannedSets = plan.copy(
         sets = ceil(plan.sets * SET_FACTOR).toInt().coerceAtLeast(1),
-        targetRir = ((plan.targetRir ?: 1) + EXTRA_RIR).coerceAtMost(5),
+        // La sesión en vivo ofrece RIR 0–4
+        targetRir = ((plan.targetRir ?: 1) + EXTRA_RIR).coerceAtMost(MAX_RIR),
     )
 
     fun suggestion(exercise: Exercise, plan: PlannedSets, previous: List<PreviousSet>): ExerciseSuggestion {

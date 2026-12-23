@@ -943,7 +943,10 @@ Seis pantallas de alta fidelidad en **Figma**. Son la referencia visual obligato
   - Reglas nuevas: `READINESS_SLEEP` (moderada; Craven et al. 2022: una mala noche quita ~3 % de fuerza) y `READINESS_HRV` (baja: no hay metaanálisis en fuerza)
   - Pantalla de motivo para Health Connect (abre la política de privacidad, que ahora tiene una sección de Health Connect con el uso limitado). Conectar y desconectar desde *Acerca de y privacidad*. La versión de depuración trae un botón de datos de prueba
   - Pendiente: los pasos diarios (PLAN §4) no se usan; la evidencia para ajustar la fuerza con ellos es aún más débil
-- [ ] Mapa de calor muscular
+- [x] Mapa de calor muscular (23-12-2026)
+  - En Progreso: figura de frente y de espaldas con 11 grupos musculares, coloreados por series efectivas de la semana (indirectas = 0,5) frente al objetivo de la rutina: sin series, por debajo del mínimo, en camino y objetivo cumplido. Sin rutina generada, el objetivo es 10 series
+  - Al tocar un músculo: series, sesiones de la semana y días desde la última vez. Aviso si un grupo grande se entrenó solo 1 vez (FREQ_2X)
+  - Sin «% de recuperación»: no hay evidencia sólida para ponerle un número. Para TalkBack, el mapa se describe entero en texto
 - [ ] Registro por voz, widgets
 - [ ] Nutrición ligera + escáner
 - [ ] Cardio frente a la meta de la OMS; perfiles de equipamiento y "máquina ocupada"

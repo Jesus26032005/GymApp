@@ -1,5 +1,6 @@
 package com.gymapp.feature.progress
 
+import com.gymapp.core.engine.stats.MuscleMap
 import com.gymapp.core.designsystem.component.GymButton
 import com.gymapp.core.engine.session.TrendStatus
 import com.gymapp.core.engine.session.PlateauDetector
@@ -122,6 +123,12 @@ fun ProgressScreen(container: DataContainer, profile: ProfileEntity?, unit: Weig
         }
 
         PlateauCard(container, sets, now)
+
+        val thisWeek = TrainingStats.weekStart(now, zone)
+        val muscleWeek = remember(sets, target, thisWeek) {
+            MuscleMap.week(sets, thisWeek, now, zone, target?.targetSets?.toDouble(), target?.minimumSets?.toDouble())
+        }
+        MuscleMapCard(muscleWeek)
 
         // Volumen semanal por músculo
         var weeksAgo by rememberSaveable { mutableStateOf(0) }
